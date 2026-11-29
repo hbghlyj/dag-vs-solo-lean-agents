@@ -1,0 +1,23 @@
+{
+ "roots": [
+  {
+   "name": "top_cohomology_pushRestrict_eq_zero",
+   "type": "∀ {X : TopCat.{u}} [HasExt.{w} (TopCat.Sheaf AddCommGrpCat.{u} X)] (n : ℕ), (∀ G : TopCat.Sheaf AddCommGrpCat.{u} X, Subsingleton (Sheaf.H G (n + 2))) → (∀ Z : Set X, IsClosed Z → interior Z = ∅ → ∀ G : TopCat.Sheaf AddCommGrpCat.{u} X, (∀ x ∉ Z, IsZero (TopCat.Presheaf.stalk G.1 x)) → Subsingleton (Sheaf.H G (n + 1))) → ∀ {ι : Type v} (𝔘 : ι → Opens X), (⨆ i, 𝔘 i = ⊤) → ∀ (κ : CechComparison 𝔘 n) (F : TopCat.Sheaf AddCommGrpCat.{u} X), (∀ x : Sheaf.H F (n + 1), ∃ c hc, κ.map F c hc = x) → ∀ (ω : ι), Subsingleton (Sheaf.H (pushRestrict F (𝔘 ω)) (n + 1))",
+   "desc": "Full goal from scratch: H^{n+1}(X, j_*(F|_U)) = 0 for a member U of a Leray cover of a space of dimension n+1."
+  }
+ ],
+ "reserved": [
+  "cechInter",
+  "cechInter_le",
+  "CechCochain",
+  "cechD",
+  "restrictPush",
+  "unitRestrictPush",
+  "restrictPushIso",
+  "restrictPush_isSheaf",
+  "pushRestrict",
+  "unitPushRestrict",
+  "cechMap",
+  "CechComparison"
+ ]
+}

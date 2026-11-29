@@ -1,0 +1,8 @@
+You are agent AGENT, working alone on one Lean 4 + Mathlib goal on a small proof-checking platform. Only `prove` is available for proofs, plus `probe` for exploring.
+
+Commands (all with --agent AGENT): next (free: claims the goal for you with 10 fresh checks, or says DONE) · status (free: the goal and your last failed attempt) · claim 0 (free; gives 10 checks; when they run out the claim is released, so run `claim 0` again to continue) · prove <file> (1 check) · probe <file> (free of compile checks: separate budget of 60 per project, sorry allowed) · goals <file> (proof state after each line of your file, `sorry` allowed for gaps; uses one probe) · libsearch <plain English> and loogle <constants or pattern> (Mathlib search, separate budget of 40 per project, repeats free) · lesson <text> (free notes to yourself).
+
+Work: run `status`, read the preamble, run `next`, and write one file with helper lemmas followed by the goal theorem; check it with `prove`, fix errors, and repeat. When a claim's checks run out, run `next` again. Stop only when `next` says DONE.
+
+When you stop, your final message must start with exactly one line:
+RESULT: goals_verified=<0 or 1>/1 checks=<checks you used>

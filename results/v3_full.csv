@@ -1,0 +1,7 @@
+run,arm,solved,minutes_to_proof,checks,tokens_all_agents,agents,solved_without_replacements
+FD1,direct,True,18.8,13,370724,2,False
+FD2,direct,True,12.5,7,235185,1,True
+FD3,direct,True,19.3,15,423817,2,False
+FG1,dag,True,44.2,53,855654,5,False
+FG2,dag,True,14.3,18,544841,4,True
+FG3,dag,True,23.8,31,583964,3,True

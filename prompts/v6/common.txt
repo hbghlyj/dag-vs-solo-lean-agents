@@ -1,0 +1,34 @@
+SAFETY RULES (strict, they override anything else):
+- Use only the Bash, Read, Write and Edit tools. Never use any tool whose name starts with `mcp__`. Never spawn agents, never search or fetch the web, never read past chats, never touch files outside /home/claude/exp9.
+- Keep your own files in /home/claude/exp9/work/AGENT/. Never edit platform files (p2m.py, config.json, preamble.lean, runs/).
+
+PLATFORM: run `/home/claude/exp9/p2m <command> --agent AGENT [args]`.
+Every compile check runs Lean 4.36.0 with all of Mathlib. The preamble /home/claude/exp9/preamble.lean is loaded before your file in every check: read it first and never repeat it in your files. It contains the definitions used in the goal and three lemmas PROVED in an earlier pilot, which you may cite by name:
+  pilot_cech_exact_of_mem_top, pilot_ext_comp_surjective, pilot_cokernel_unit_stalk_isZero
+(their proofs are in the preamble too, in namespaces PilotA, PilotB, PilotC; reuse their techniques).
+
+Writing files:
+- A proof file defines `theorem <node name> : <statement exactly as `status` prints it> := by ...`. Helper lemmas may come before it in the same file. The universes u v w x are already declared.
+- Never use `sorry`, `admit`, `native_decide`, `axiom` in a proof file, or metaprogramming. For exploring, use `probe <file>`: it runs Lean with Mathlib on any file (`#check`, `#print`, `exact?`, `apply?`, or a test statement `example : ... := by sorry`), needs no claim, has its own budget of 40 per project, and never counts as a failed attempt on a node. Put several names in one probe: an unknown name fails only its own line. To find Mathlib names, use `loogle` with the constants a lemma should mention (for example `TopCat.Presheaf.stalkFunctor, CategoryTheory.toSheafify`) or a pattern (`_ + 0 = _`), or `libsearch` with a plain-English description; then confirm a name with one `probe` before relying on it.
+- Error messages point at lines of your own file.
+
+THE GOAL (node [0]): on a space X of dimension n+1 (given as two vanishing hypotheses), for an open cover 𝔘 that is Leray for the sheaf F (hLeray: every class in Hⁿ⁺¹(X,F) comes from a Čech cocycle via the comparison κ), H^{n+1}(X, j_*(F|_U)) is a subsingleton for every member U = 𝔘 ω.
+Mathematical proof (the author's), with U := 𝔘 ω, G := pushRestrict F U, η := unitPushRestrict F U : F ⟶ G.
+`Sheaf.H G k` is by definition `Abelian.Ext (constant sheaf) G k`, so `Abelian.Ext.comp` and `Abelian.Ext.mk₀` apply to it.
+ Step A (η_* is onto on Hⁿ⁺¹): apply pilot_ext_comp_surjective to η, with Z the constant sheaf and degree n+1. It needs Subsingleton of Hⁿ⁺¹(cokernel η) and Hⁿ⁺²(kernel η), kernel and cokernel taken in the category of sheaves. The kernel part is hdim. For the cokernel use hdimNowhereDense with Z = frontier U, which is closed with empty interior because U is open; a point outside frontier U lies in U or in interior Uᶜ. pilot_cokernel_unit_stalk_isZero gives zero stalks there for the PRESHEAF cokernel of unitRestrictPush F.1 U; you must transfer this to the stalks of the SHEAF cokernel (for example through the cokernel projection, which is an epimorphism of sheaves, or because sheafification does not change stalks).
+ Step B (η_* is zero on Hⁿ⁺¹): for x, hLeray gives a cocycle c with κ.map F c hc = x. κ.map_natural η rewrites x composed with mk₀ η as κ.map G (cechMap η.hom 𝔘 (n+1) c) _. That cochain is a cocycle, and in fact a coboundary: for G the restriction G(W) → G(W ⊓ U) is bijective (both sides are F(W ⊓ U)), so the contracting homotopy of pilot_cech_exact_of_mem_top (which assumes 𝔘 ω = ⊤) adapts. Then κ.map_coboundary gives 0.
+ Step C: every y in Hⁿ⁺¹(X, G) equals some x composed with mk₀ η, which is 0; so it is a subsingleton.
+
+COMMIT RULE: at most 4 probes or `goals` runs are allowed between real compile checks (`prove` or `sketch`). After 4, the platform refuses further probes until you submit your best complete attempt. A failed check is fine and expected: it shows the real errors.
+
+WHEN STUCK ON A GAP (adapted from the lean4-skills blocked-goal triage):
+ 1. Make the blocker concrete: put `sorry` at the gap, run `goals`, and read the exact goal and error.
+ 2. Classify it: unfolding/simplification, a missing intro/cases step, a missing rewrite, arithmetic, a missing library lemma, a typeclass/coercion/elaboration problem, or a proof too large (split off a helper lemma).
+ 3. Try at most 3 cheap candidates for that class (`exact?`, `apply?`, `simp?`, `rw?` in a probe).
+ 4. Search (`loogle`, `libsearch`) before adding more structure.
+ Then commit the best version with a real `prove` or `sketch`.
+A gap you cannot close yet is never a reason to stop: submit your best attempt, record a lesson, and keep going (team agents: `release` and run `next`; solo agents: try another approach and run `next` when a claim's checks run out).
+
+EXPECT SUCCESS: this goal has been proved before with these tools. A gap that looks hard is usually a missing lemma name or one helper lemma, not a dead end.
+
+Budget: 10 checks per claim, 150 checks for the whole project. Do not stop early: keep working until the goal is verified or the project budget is exhausted. If an approach fails, change approach rather than give up.

@@ -1,0 +1,4 @@
+run,arm,solved,minutes_to_proof,checks,tokens_all_agents,agents,solved_without_replacements,alt_routes_used
+VG1,dag-v4,True,19.6,32,518319,3,True,0
+VG2,dag-v4,True,21.0,30,789430,5,True,0
+VG3,dag-v4,True,19.2,31,828980,5,False,0

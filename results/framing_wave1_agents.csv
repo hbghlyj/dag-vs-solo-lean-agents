@@ -1,0 +1,30 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+FT1x,FT1,dag,86316,13,126168,goal open; checks=0 probes=3 (quit early; replaced by FT1w)
+ES1a,ES1,direct,81616,10,141383,goal open; checks=0 probes=3 searches=3 (quit early; replaced by ES1b)
+LT1y,LT1,dag,102531,14,181504,goal conditional; sketch accepted; checks=1 (quit early; replaced by LT1w)
+FS1a,FS1,direct,103438,14,201553,goal open; checks=0 probes=4 searches=4 (quit early; replaced by FS1b)
+RS1a,RS1,direct,110329,17,268780,goal open; checks=2 (stepA helpers compiled); stray mcp__claude_ai__current_time call (quit early holding claim; replaced by RS1b)
+LT1z,LT1,dag,91468,20,288837,held node 3 (stalk of cokernel) then released; checks=0 probes=7 (quit early)
+ET1z,ET1,dag,111654,15,301386,sketch accepted on goal (6 lemma nodes); checks=2 (quit early)
+LS1a,LS1,direct,128843,17,302514,goal open; checks=1 (quit early holding claim)
+ES1b,ES1,direct,114609,17,248629,goal open; checks=1 (quit early holding claim)
+FT1y,FT1,dag,140488,18,524389,2 sketches accepted (goal->[1][2]; [2]->[3]); checks=2 (quit early)
+LT1w,LT1,dag,144951,24,370949,proved nodes [4] and [1]; checks=3 (quit early)
+LT1v,LT1,dag,81122,10,112301,held [0] then [3], released; checks=0 (quit early; last allowed replacement)
+LS1b,LS1,direct,93297,16,190523,goal open; checks=0; stray mcp__claude-code-remote__send_later call (one-shot reminder 'unused') (quit early holding claim; replaced by LS1c)
+RT1z,RT1,dag,205622,46,916882,sketch on goal + proved [2][7][8][11]; checks=6; RUN SOLVED; likely stray mcp__widgets__places_search call (unreported)
+RT1x,RT1,dag,184262,34,919434,proved [3](sketch)[4][9]; checks=9; RUN SOLVED
+ET1y,ET1,dag,221931,39,955320,proved [3][4][5][1]; checks=7; RUN SOLVED
+ET1w,ET1,dag,66570,12,352673,proved [6]; checks=2; RUN SOLVED
+ET1x,ET1,dag,173345,28,985601,proved [2] coker_unit_stalk_zero; checks=6; RUN SOLVED
+LT1x,LT1,dag,263930,23,994969,proved [2] unit_comp_eq_zero; checks=4; [3] stalk lemma left open (quit; no replacements left -> RUN FAILED)
+LS1c,LS1,direct,100811,17,195089,goal open; checks=0; blocked by commit rule, would not submit (quit; last allowed agent -> RUN FAILED)
+RT1y,RT1,dag,173952,33,1098359,sketches [1][5][6] + proved [10]; checks=7; RUN SOLVED
+ES1c,ES1,direct,143711,27,499807,goal open; checks=2 (Step A + main reduction compiled; Step B and stalk lemma missing) (quit holding claim; last allowed agent -> RUN FAILED)
+RS1b,RS1,direct,187030,24,535603,goal open; checks=0 (skeleton compiles in probes; 3 lemmas open) (quit holding claim; replaced by RS1c)
+FT1w,FT1,dag,135570,30,1072763,proved [5][7] (stalk lemmas); checks=4; RUN SOLVED
+FT1v,FT1,dag,152002,16,576946,proved [3] cech homotopy + [8]; checks=2; RUN SOLVED
+FT1z,FT1,dag,179880,37,1240096,sketch [1] + proved [4][6]; checks=12; RUN SOLVED
+FS1b,FS1,direct,289223,32,1243379,goal open; checks=6; whole proof compiles except coker_stalk_zero (quit holding claim; replaced by FS1c)
+RS1c,RS1,direct,225646,34,670498,goal open; checks=3; whole proof compiles except stalk lemma (quit; last allowed agent -> RUN FAILED)
+FS1c,FS1,direct,173840,30,498036,proved goal (filled stalk lemma in FS1b's file); checks=3; RUN SOLVED; stray mcp__claude-code-remote__send_later call (one-shot 'unused')

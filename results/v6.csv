@@ -1,0 +1,7 @@
+run,arm,solved,minutes_to_proof,checks,probes,searches,tokens_all_agents,agents
+HG1,dag,True,12.2,7,4,2,356336,3
+HG2,dag,True,10.1,4,11,17,530619,4
+HG3,dag,True,14.0,6,8,7,427162,4
+HD1,direct,False,,0,6,10,300250,3
+HD2,direct,True,13.5,4,7,18,309406,2
+HD3,direct,True,13.3,2,4,17,319693,2

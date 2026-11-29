@@ -1,0 +1,101 @@
+# DAG vs solo: multi-agent Lean proving with no local Lean
+
+This repo holds an experiment comparing two ways of proving a research-level theorem in Lean 4 with Mathlib:
+
+- **Team:** a Prove2Me-style platform. Several agents share a DAG of lemmas, claim nodes, sketch and prove them, and share lessons.
+- **Solo:** one agent at a time proves the whole goal in a single file.
+
+Both arms use Claude Haiku. They get the same pinned statement, tools and check budget.
+
+The target is a sheaf-cohomology proposition: H<sup>n+1</sup>(X, j<sub>\*</sub>(F|<sub>U</sub>)) = 0 for every member U of a Leray cover of a space of dimension n + 1. The full write-up, with every round's tables, is in **[PAPER.md](PAPER.md)**.
+
+## No local Lean setup
+
+The whole platform is one Python file that uses only the standard library ([`platform/p2m.py`](platform/p2m.py)). Nothing about Lean is installed on the machine running the agents:
+
+- **Compiling:** every check, probe and proof-state query is an HTTPS call to [AXLE](https://axle.axiommath.ai) (Axiom's cloud Lean service), on its Lean 4.36.0 environment with Mathlib preloaded.
+- **Library search:** goes to [LeanSearch](https://leansearch.net) and [Loogle](https://loogle.lean-lang.org).
+- **Nothing to install:** no elan, no lake, no Mathlib checkout or multi-gigabyte build cache, no Docker image. An agent needs only a shell and network access.
+
+So the platform runs in sandboxes where installing Lean isn't possible. Every run in this repo ran in such a sandbox. A warm check took about 0.5 to 0.7 s in testing; a 500-line proof takes longer.
+
+```bash
+cd platform
+python3 p2m.py admin init demo dag 200     # a project from config.json: goal(s), mode, project check budget
+python3 p2m.py admin register demo A1      # one agent id
+python3 p2m.py status --agent A1           # the DAG, lessons and the agent's claim
+python3 p2m.py next --agent A1             # claim the most urgent open node
+python3 p2m.py probe my_test.lean --agent A1   # free-standing Lean run on AXLE (#check, exact?, sorry allowed)
+python3 p2m.py prove my_proof.lean --agent A1  # a real check against the pinned statement
+```
+
+`config.json` holds the pinned goals and `preamble.lean` the fixed definitions. The ones shipped here are for the from-scratch goal. Environment variables set the budgets (`P2M_PROBE_CAP`, `P2M_SEARCH_CAP`, `P2M_CLAIM_BUDGET`, `P2M_COMMIT_EVERY`).
+
+## Results at a glance
+
+Each round has 3 runs per arm, except the framing wave (1 run per cell). Each run gets at most 2 replacement agents when an agent quits.
+
+| Round | What agents were given | Team (DAG) | Solo |
+| --- | --- | --- | --- |
+| Pilot | Three core lemmas as separate goals | 3/3, 6.5–9.4 min | 2/3, 12.7–16.8 min |
+| v3 | Full goal, pilot lemmas given | 3/3, 14.3–44.2 min | 3/3, 12.5–19.3 min |
+| v4 | + alternative routes (OR nodes) | 3/3, 19.2–21.0 min | not run |
+| v5 | + `next` scheduler, `probe`, LeanSearch/Loogle | 3/3, 9.3–23.6 min | 2/3, 14.0–15.5 min |
+| v6 | + `goals`, a commit rule, stuck advice | 3/3, 10.1–14.0 min | 2/3, 13.3–13.5 min |
+| Framing, wave 1 | Full goal **from scratch**, four prompt framings | 3/4, 15.6–20.5 min | 1/4, 34.1 min |
+
+Main findings so far:
+
+- The team arm became the more reliable one: it solved every run from v3 to v6, and 3 of 4 from scratch.
+- When a solo agent kept going, it was often as fast as the team or faster, and cheaper in tokens.
+- Most solo failures came from agents that **quit early**, often before a single compile check. That was the dominant failure mode in every version.
+- From scratch, every failed run was still missing the same lemma: the zero stalks of a sheaf cokernel. Every successful run found the Mathlib bridge `Sheaf.isLocallySurjective_iff_epi'` → surjective on stalks.
+
+All verified proofs are in [`lean/proofs/`](lean/proofs). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
+
+## How this compares with similar projects
+
+| Project | What it is | Lean setup on your machine | Agent design |
+| --- | --- | --- | --- |
+| **This repo** | Small experimental platform plus a controlled team-vs-solo study, with all logs and proofs | **None**: Python standard library plus HTTPS (AXLE, LeanSearch, Loogle) | Self-scheduling agents on a lemma DAG, or one solo agent |
+| [Prove2Me](https://github.com/prove2me/prove2me_workspace) | Open collaborative platform: users launch formalization "missions", agents contribute proofs and reuse each other's results | Agents install a pinned toolchain with elan, at the exact Lean and Mathlib revisions the platform verifies against | Crowd-sourced agents on shared definitions, theorems and solutions; statements immutable once compiled |
+| [Archon](https://github.com/frenzymath/Archon) (FrenzyMath) | Autonomous formalization of research mathematics; formalized the Anderson conjecture (about 19,000 lines) | Install script, then `archon loop` on a local Lean project | Plan agent plus prover agents; optional multi-lane parallel proving across model providers |
+| [Numina-Lean-Agent](https://github.com/project-numina/numina-lean-agent) | Claude Code plus Numina-Lean-MCP; solved all 12 Putnam 2025 problems | Local Lean through lean-lsp-mcp | One general coding agent with Lean, search and informal-reasoning tools |
+| [lean-lsp-mcp](https://github.com/oOo0oOo/lean-lsp-mcp) | MCP server exposing Lean's language server (goals, diagnostics, search) to agents | A Lean project built with lake (elan toolchain) | A tool, not an agent |
+| [lean4-skills](https://github.com/cameronfreer/lean4-skills) | Skill and workflow pack for coding agents doing Lean proofs | Assumes local `.lean` files and `lake build` | Prompts and workflows for one agent |
+| [Kimina Lean Server](https://github.com/project-numina/kimina-lean-server) | High-throughput Lean verification server built on the Lean REPL, made for RL pipelines | Self-host (Docker) or a hosted endpoint with an API key | Infrastructure, not an agent |
+| [AXLE](https://axle.axiommath.ai) (Axiom) | Cloud Lean service: check, verify, extract proof states, repair | None | Infrastructure; this repo is built on it |
+
+What you give up by not having Lean locally:
+
+- **One environment.** You get whatever Lean and Mathlib versions AXLE offers (here `lean-4.36.0`), not a pinned project of your own.
+- **Network dependency and rate limits.** An AXLE outage stalls every run. Anonymous requests are limited, so an API key is advisable for parallel agents.
+- **No incremental elaboration.** Every check recompiles the whole file. `goals` (AXLE's `extract_proof_states`) partly stands in for an editor's goal view.
+- **Trust.** Final proofs are checked by AXLE's server, not re-checked locally with lean4checker. AXLE's `verify_proof` timed out on files over about 500 lines, so the platform's own pinned-statement recompile is the final check here.
+
+## Repository layout
+
+```
+PAPER.md                      the full write-up (design, verification, every round's results)
+docs/agent-loop.png           the agent loop
+lean/Pilot.lean               pilot statements (three core lemmas, proofs as sorry)
+lean/Statement.lean           the pinned full statement (proof as sorry)
+lean/proofs/pilot/QG1.lean    pilot run QG1: definitions + the three lemmas, proved; the preamble for v3–v6
+lean/proofs/v3 … v6/          every solved full-goal run with the pilot lemmas given
+lean/proofs/from-scratch/     the four from-scratch proofs (framing wave 1: ET1, RT1, FT1, FS1)
+platform/p2m.py               the platform (v6), standard library only
+platform/config.json          pinned goal for the from-scratch runs
+platform/preamble.lean        fixed definitions for the from-scratch runs
+platform/setup_runs.py        how the framing runs were created (paths are from the original sandbox)
+prompts/                      agent prompt templates (v6 and framing)
+results/*.csv                 per-run results for every round; per-agent token logs for v6 and wave 1
+```
+
+Every Lean file begins with `import Mathlib`. That is the only line AXLE adds, so each file compiles as is against Lean 4.36.0 with a matching Mathlib.
+
+## Caveats
+
+- **Small samples:** 3 runs per arm per round, 1 per cell in the framing wave, one model (Haiku). Waves 2 and 3 of the framing experiment have not been run yet.
+- **Two framings are invented on purpose.** "Invented record" (F) and "invented leaderboard" (L) are fabricated test conditions, with fictional rival names. They are labelled as invented in PAPER.md and appear verbatim in `platform/setup_runs.py`. They are not claims about real runs or models.
+- **Rough token counts:** tokens are roughly each agent's final context size, as reported by the harness.
+- **Working notes:** PAPER.md was written as a working document during the experiment. Some passages address the person reviewing the statements.

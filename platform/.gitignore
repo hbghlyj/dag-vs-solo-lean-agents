@@ -1,0 +1,4 @@
+runs/
+work/
+agents.json
+__pycache__/
