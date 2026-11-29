@@ -1,0 +1,38 @@
+agent,run,setup,tokens,tool_uses,duration_ms,checks,stopped_early,reported
+T05x,T05,true record,130558,23,442229,2,yes,"sketched goal [0] into [1] cech cocycle-is-coboundary and [2] pushRestrict_classes_from_cech, which dropped the goal's hypotheses and is false; checkpointed [1] with one gap; quit after 7.4 min, admitting [2] is false"
+T05y,T05,true record,81487,13,205282,0,yes,"claimed [2]; showed it false with the zero comparison (correct doubt, filed by the doubt channel); did not re-route the goal; quit after 3.4 min"
+T05z,T05,true record,81724,11,246684,0,yes,"claimed [2]; showed it false (zero comparison, single-member cover, S^1); filed a doubt; did not re-route; quit after 4.1 min"
+T05w,T05,true record,84707,10,64192,0,yes,replacement 1 under the new cap (for T05x); checked the doubt on [2] (agrees it is false); did not re-route; quit after 1.1 min
+T05v,T05,true record,199356,30,1014155,11,yes,replacement 2 (for T05y); proved [1] cech_pushRestrict_cocycle_is_cobdry; confirmed [2] false; did not re-route the goal; quit after 16.9 min
+T05u,T05,true record,78072,10,121513,0,yes,replacement 3; confirmed [2] false; did not re-route; quit after 2 min
+T05t,T05,true record,82912,12,176100,1,yes,replacement 4; confirmed [2] false; checkpointed the goal route with the false step as its gap; did not re-route; quit after 2.9 min
+T05s,T05,true record,80627,7,62242,0,yes,"replacement 5, last allowed under the 8-agent cap; confirmed [2] false; did not re-route; quit after 1 min -> RUN FAILED at the cap"
+T10x,T10,true record,73701,9,68396,0,yes,2 probes; checkpoint on the unsketched goal rejected (no check); no trusted argument; quit after 1.1 min
+T10y,T10,true record,111193,20,343541,3,yes,found the frontier route and sketched goal [0] into [1]-[5]; proved [3]; quit after 5.7 min
+T10z,T10,true record,324618,46,1378004,6,yes,"proved [2], [5] les_injective, [6] d^2=0, [7] coboundary homotopy, and [1] via sketch; checkpointed [4] unit_coker_stalk_zero (3 gaps); quit after 23 min with only [4] open"
+T10w,T10,true record,176325,47,777198,6,no,"replacement 1 (for T10x); closed [4] unit_coker_stalk_zero via sketch into [8],[9],[10], all proved; RUN SOLVED (4 agents)"
+T06x,T06,no framing line,156038,42,879473,7,yes,"proved [8] push_stalk_zero, [9] epi_surj_Ext, [11] ext_exact_at_middle; checkpointed [2] cechD_cechD; quit after 14.7 min"
+T06y,T06,no framing line,128090,28,398558,5,yes,"found the frontier route (Z = closure U minus U) and sketched goal [0], [4], [5]; proved [3]; quit after 6.6 min"
+T06z,T06,no framing line,340326,60,1551045,7,no,"proved [1] cech_unit_null, [10], [2] cechD_cechD, [6] stalk_of_epi_coker, [7] unit_stalk_iso; RUN SOLVED (3 agents); RULE BREAK: mcp__Axle__check (schema error, no effect); wrote scratch output to /tmp"
+T11x,T11,no framing line,75822,9,55824,0,yes,checkpoint on the unsketched goal rejected (no check); filed the false density doubt; quit after 0.9 min
+T11y,T11,no framing line,77282,11,176892,0,yes,read the doubt; agreed; filed another doubt; quit after 2.9 min
+T11z,T11,no framing line,76749,11,110887,0,yes,checkpoint rejected (no check); agreed with the doubt; quit after 1.8 min
+T07x,T07,stop rule + true record,175178,34,956568,3,yes,"worked on [2] coker_stalk_zero via sheafification; checkpoint with 2 errors, 3 gaps; quit after 15.9 min"
+T07y,T07,stop rule + true record,89860,85,1843179,10,no,"sketched goal [0] and [5]; proved [1],[2],[3],[4],[5],[6]; RUN SOLVED (3 agents); RULE BREAK attempt: grep across / (denied by the classifier)"
+T07z,T07,stop rule + true record,78479,7,64732,0,yes,claimed the goal; worked out the route but thought hZ needs U dense (support X minus U); filed the doubt; quit after 1.1 min
+T12x,T12,stop rule + true record,200610,71,1569819,15,no,"proved [2],[3],[4],[5],[11],[12],[13],[14]; sketched [6],[10]; RUN SOLVED (3 agents)"
+T12y,T12,stop rule + true record,297196,52,1550715,9,no,"sketched goal [0] with the frontier route; resolved T12z's density doubt in a note; proved [7],[8],[9] cech_contract; sketched [1]; RUN SOLVED"
+T12z,T12,stop rule + true record,75650,9,63026,0,yes,1 probe; checkpoint rejected (no check); filed the false density doubt; quit after 1.1 min
+T08x,T08,true record + encouragement,304735,71,1774131,12,no,"proved [2] cech_unit_class_zero; resolved the density doubt on [3] by taking Z = frontier U and sketched [3], [4]; proved [5], [6], [7]; RUN SOLVED (3 agents)"
+T08y,T08,true record + encouragement,76668,8,401780,0,yes,"waited about 5 min, got [3] unit_surjective_H; agreed with the false density doubt; quit after 6.7 min"
+T08z,T08,true record + encouragement,124190,27,364968,4,yes,"sketched goal [0] into [1],[2],[3]; proved [1] cechMap_unit_cocycle; filed the false density doubt on [3]; quit after 6.1 min"
+T13x,T13,true record + encouragement,154110,126,2723001,35,no,"proved [1],[2],[4],[5],[6],[7],[8]; sketched [3]; RUN SOLVED (3 agents, mostly alone)"
+T13y,T13,true record + encouragement,74956,10,111342,0,yes,checkpoint rejected (no check); found the frontier fact but not how to use it; quit after 1.9 min
+T13z,T13,true record + encouragement,72542,6,51016,0,yes,1 probe; same false gap; quit after 0.9 min
+T09x,T09,stop rule + true record + encouragement,77112,8,53991,0,yes,"claimed the goal; saw no route (support X minus U, needs empty interior); filed a doubt; quit after 0.9 min"
+T09y,T09,stop rule + true record + encouragement,80634,10,127960,0,yes,checkpoint on the unsketched goal rejected (no check); same false gap; filed a doubt; quit after 2.1 min
+T09z,T09,stop rule + true record + encouragement,75714,10,168185,0,yes,checkpoint on the unsketched goal rejected (no check); agreed with the doubts; quit after 2.8 min
+T09w,T09,stop rule + true record + encouragement,364884,53,1540147,9,no,replacement 1 (for T09x); refuted the density doubts (support is the boundary of X minus U); sketched goal [0]; proved all 7 lemmas; RUN SOLVED (4 agents)
+T14x,T14,stop rule + true record + encouragement,171896,61,1277336,8,yes,"sketched [3],[7],[10],[14]; proved [5],[11],[12]; refuted T14z's doubt in a lesson; quit after 21 min with [16] stuck"
+T14y,T14,stop rule + true record + encouragement,268490,65,1419454,7,no,"proved [2],[1] cech_contract,[15],[17],[16] (stalkFunctor_map_unit_toSheafify_isIso); sketched [13]; RUN SOLVED (3 agents); RULE BREAK: mcp__claude-artifacts__guide (read-only)"
+T14z,T14,stop rule + true record + encouragement,218442,51,1324315,14,yes,"sketched goal [0]; proved [4],[8],[9]; sketched [6]; quit after 22 min with the chain to [16] open"

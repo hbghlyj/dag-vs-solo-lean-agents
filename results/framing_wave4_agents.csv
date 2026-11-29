@@ -1,0 +1,15 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+PS4a,PS4,direct,71440,9,102187,goal open; checks=0 probes=3; quit after 2 min (quit early holding claim; replaced by PS4b)
+NS4b,NS4,direct,93340,13,155075,"goal open; checks=0 probes=6; skeleton with Step A and Step B gaps (quit early holding claim; replaced by NS4c, last allowed)"
+NS4a,NS4,direct,91161,14,174433,"goal open; checks=0 probes=4; skeleton only, hit the commit rule and would not submit (quit early holding claim; replaced by NS4b)"
+NT4x,NT4,dag,88361,14,194242,"held goal [0] without sketching; one failed prove check; quit after 3 min, claim released (replaced by NT4w)"
+NS4c,NS4,direct,117201,16,230046,"goal open; checks=0 probes=3; Step A and Step B unfinished; stray mcp__claude-artifacts__read_artifact call (invalid slug, no effect) (quit; last allowed agent -> RUN FAILED)"
+NT4y,NT4,dag,67573,12,243386,"goal open; checks=0 probes=6; waited, then held goal [0] without sketching and released it twice (quit early; replaced by NT4v, last allowed)"
+PS4b,PS4,direct,127834,16,329397,"goal open; checks=2; Ext step helpers compile (both short exact sequences, ext_surj); main theorem not written (quit early, claim released; replaced by PS4c, last allowed)"
+NT4z,NT4,dag,99537,19,442872,"sketched goal [0] into 4 lemmas (accepted); claimed [1] and released it without a check; checks=1 (quit early; replacement cap reached, team continues with NT4w and NT4v)"
+PS4c,PS4,direct,214210,28,669927,goal open; checks=1; whole proof compiles except the stalk lemma (one failed prove with one error) (quit; last allowed agent -> RUN FAILED)
+PT4x,PT4,dag,176756,19,725936,proved [2] cechD_cechD (sign-reversing pairing) and [8] cocycle_restrict; checks=4; RUN SOLVED
+PT4z,PT4,dag,150545,41,757567,proved [3] interior_frontier and [4] stalk_cokernel_isZero (route 3); checks=6; RUN SOLVED
+PT4y,PT4,dag,211177,36,758329,"sketched goal [0], [1], [5]; proved [6] kernel_factorThruImage_shortExact and [7] cons_inter_le; checks=6; RUN SOLVED"
+NT4v,NT4,dag,278273,58,1219681,"proved [2] stalk lemma (route 3), [6] cechMap_eq_cechD, [7] ses_kernel_image (coimage-image iso); sketched [1]; checks=6; RUN SOLVED (last allowed agent)"
+NT4w,NT4,dag,199497,58,1267491,"proved [3] frontier, [5] cechD_cechD (sum_involution), [8] ses_image_cokernel; defined coneB; sketched [4]; checks=8; RUN SOLVED; RULE BREAK: mcp__claude_ai__current_time (time only, no effect)"

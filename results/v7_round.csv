@@ -1,0 +1,7 @@
+run,arm,solved,minutes_to_proof,checks,checkpoints,probes,searches,tokens_all_agents,agents,platform
+VT4,dag,True,10.0,11,0,16,12,439301,3,v7.1
+VT5,dag,True,21.3,25,13,38,29,685991,4,v7.1
+VT6,dag,True,17.0,14,8,14,31,502810,3,v7.1
+VS1,direct,True,38.6,12,11,19,33,625579,3,v7 (= v7.1 in solo mode)
+VS2,direct,True,45.2,19,18,20,31,598235,3,v7 (= v7.1 in solo mode)
+VS3,direct,True,39.7,20,19,18,22,510633,3,v7 (= v7.1 in solo mode)

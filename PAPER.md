@@ -2,7 +2,7 @@
 
 Nov 28–29, 2026
 
-**Abstract.** We compare two ways for Claude Haiku agents to prove a research-level theorem in Lean 4 with Mathlib: Hⁿ⁺¹(X, j\_\*(𝓕|U)) = 0 for a member U of a Leray cover of a space of dimension n + 1. The team arm is a Prove2Me-style platform: agents claim lemmas in a shared DAG, sketch and prove them, and share lessons. The solo arm is one agent proving the goal in one file. Every compile check runs on AXLE's cloud Lean service, so neither arm needs a local Lean installation. Mathlib lacks three theories the proof uses: Čech-to-derived comparison, the Leray spectral sequence and covering dimension. We state the facts the proof takes from them as hypotheses, and the agents prove everything else. With the three core lemmas given, the team arm solved every run from v3 to v6 (12 of 12) and the solo arm 7 of 9. Solo agents that kept going were often faster and cheaper, but many quit before trying. From scratch, over three waves, teams solved 12 of 13 runs and solo agents 6 of 13 (Fisher's exact test, p = 0.03). Every failed run ended with its last agent quitting while one step was still open: the stalks of a sheaf cokernel, which needs a Mathlib bridge from a sheaf epimorphism to surjectivity on stalks. A framing line in the prompt made no clear difference, except that an invented leaderboard did worst. A last round at lower effort (high, medium) or with Anthropic's suggested stop rule solved all six of its runs; agents still quit at every level.
+**Abstract.** We compare two ways for Claude Haiku agents to prove a research-level theorem in Lean 4 with Mathlib: Hⁿ⁺¹(X, j\_\*(𝓕|U)) = 0 for a member U of a Leray cover of a space of dimension n + 1. The team arm is a Prove2Me-style platform: agents claim lemmas in a shared DAG, sketch and prove them, and share lessons. The solo arm is one agent proving the goal in one file. Every compile check runs on AXLE's cloud Lean service, so neither arm needs a local Lean installation. Mathlib lacks three theories the proof uses: Čech-to-derived comparison, the Leray spectral sequence and covering dimension. We state the facts the proof takes from them as hypotheses, and the agents prove everything else. With the three core lemmas given, the team arm solved every run from v3 to v6 (12 of 12) and the solo arm 7 of 9. Solo agents that kept going were often faster and cheaper, but many quit before trying. From scratch with a proof outline in the prompt, over four waves, teams solved 14 of 15 runs and solo agents 6 of 15 (Fisher's exact test, p = 0.005). Every failed run ended with its last agent quitting; in most, the stalks of a sheaf cokernel were still open, a step that needs a Mathlib bridge from a sheaf epimorphism to surjectivity on stalks. A framing line in the prompt made no clear difference, except that an invented leaderboard did worst. Lower effort (high, medium) or Anthropic's suggested stop rule solved all six runs of an effort round. Checkpoints that pass partial proofs to the next agent (v7) let all three solo runs finish. Without the outline, teams solved 3 of 3 runs and solo agents 0 of 3. On that harder goal, agents mostly quit on a wrong mathematical argument, and teammates who read it often quit too; a platform change that files such doubts apart from the Lean lessons came before a final round that proved 8 of 10 runs. No platform variant or framing in the last rounds was clearly better than another; on the evidence we have, we recommend teams with checkpoints and separate doubts, medium effort, one search engine, and the true record with Anthropic's stop rule.
 
 ## 1. Introduction
 
@@ -24,7 +24,7 @@ Contributions:
 
 1. **A small team platform** (one Python file, standard library only) where agents self-schedule on a lemma DAG. Every check runs on a cloud Lean service, with no local Lean.
 2. **A research-level target formalized around Mathlib's gaps.** The missing theories become explicit, reviewable hypotheses.
-3. **Controlled team-vs-solo comparisons:** a pilot, four platform versions, and a three-wave framing experiment on the full goal from scratch.
+3. **Controlled team-vs-solo comparisons:** a pilot, platform versions v3 to v7, a four-wave framing experiment on the full goal from scratch, the same goal with no outline, and a second target; then team-only rounds on the harder goal to choose a platform setup and a framing.
 4. **Everything released:** every verified proof, the prompts and the per-run logs.
 
 ## 2. The target theorem
@@ -117,6 +117,7 @@ No agent waits for an assignment. Each one claims a node, works on it, and loops
 | `probe <file>` (v5+) | probe budget | Run any Lean file on AXLE (`#check`, `exact?`, test statements with `sorry`); never counts as a failed attempt |
 | `libsearch`, `loogle` (v5+) | search budget | Mathlib search through LeanSearch (natural language) and Loogle (by constants or patterns) |
 | `goals <file>` (v6) | probe budget | The Lean proof state at every line (AXLE's `extract_proof_states`) |
+| `checkpoint <file>` (v7+) | 1 check | Compile a file with `sorry` at the gaps; list each gap with its exact goal (AXLE's `sorry2lemma`) and save it for the next agent; never verifies a node |
 | `lesson <line>` | free | Record a pitfall and its fix for everyone |
 
 ### 3.2 Solo arm
@@ -133,6 +134,13 @@ One agent at a time proves the goal in a single file, with any helper lemmas it 
 | v4 | Alternative routes: a conditionally proved node can be claimed again and given another proof |
 | v5 | `next` scheduler with automatic re-routing around stuck lemmas; `probe` from a separate budget; LeanSearch and Loogle |
 | v6 | `goals`; a commit rule (at most 4 probes or `goals` calls between real checks); a short "when stuck" triage text and a line saying every part of the goal had been proved before |
+| v7 | `checkpoint`; `next` shows the next agent the best and the last checkpoint on its node; no automatic re-routing |
+| v7.1 | In a team, the goal can be checkpointed only after it has been split with `sketch` |
+| v7.2 | Sketched lemmas must be propositions; data has to come from `define` |
+| v7.3 | Probe budget raised from 60 to 120 per project |
+| v7.4 | Doubts: a lesson saying a statement cannot be proved is filed apart from the Lean lessons, as an unverified doubt with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing; a prompt paragraph on doubts |
+
+Each change from v7.1 on fixed a problem seen in a run: v7.0 let a team agent checkpoint the unsplit goal, and its teammates then sat idle; a team on the second target (§6.7) stated a sheaf morphism as a sketch axiom, which no one could ever prove; the harder target used up 60 probes; and on the harder target, agents filed mistaken doubts as lessons, and teammates who read them quit (§6.8). Search through more engines is an option (`P2M_LIBSEARCH_ENGINES`: LeanSearch, LeanExplore and TheoremSearch's Lean index), off by default.
 
 ### 3.4 Relation to the FLT setup
 
@@ -172,14 +180,14 @@ AXLE's documentation notes that `verify_proof` trusts the Lean environment, so c
 
 ## 5. Experimental setup
 
-- **Model and effort:** Claude Haiku for every agent, in both arms. Agents were launched without an effort setting, so by Claude Code's default they inherited the operator session's effort level, xhigh, in every round except the effort round (§6.4), which set it explicitly.
-- **Runs:** 3 runs per arm for the pilot, v3, v5 and v6. v4 tested only the team arm. The framing experiment ran three waves of 1 run per arm per framing, and the effort round 1 run per arm per variant. Runs in the same round or wave started together.
+- **Model and effort:** Claude Haiku for every agent, in both arms. Agents were launched without an effort setting, so by Claude Code's default they inherited the operator session's effort level, xhigh, in every round except the effort round (§6.4) and the medium-effort run of the platform round (§6.8), which set it explicitly.
+- **Runs:** 3 runs per arm for the pilot, v3, v5 and v6. v4 tested only the team arm. The framing experiment ran four waves of 1 run per arm per framing, and the effort round 1 run per arm per variant. The v7 and no-outline rounds ran 3 runs per arm; the second target 1 per arm; the platform round 1 team run per setup; the last framing round 2 team runs per framing. Runs in the same round or wave started together, except in the last two rounds, where new runs started as agents finished.
 - **Budgets:**
   - Pilot: 60 compile checks per run, at most 10 per claim or per solo agent.
   - Full goal with the core lemmas given (v3–v6): 150 checks per run, plus 40 probes and 30 library searches per run from v5 on.
-  - From scratch: 200 checks, 60 probes and 40 searches per run.
+  - From scratch: 200 checks, 60 probes and 40 searches per run; 120 probes from v7.3 on.
 - **Given lemmas:** v3 to v6 got pilot run QG1's verified proofs of goals (a)–(c) in the fixed preamble, re-checked by Lean on every compile. The framing experiment gave no lemmas; its prompt carried a two-step outline instead (Step A: Ext surjectivity through two short exact sequences plus the stalk argument; Step B: the Čech contracting homotopy).
-- **Replacements:** from v3 on, an agent that stopped early was replaced by a fresh one. From v5 on, each run allowed at most two replacements, and the run ended unsolved once its last agent stopped.
+- **Replacements:** from v3 on, an agent that stopped early was replaced by a fresh one. From v5 on, each run allowed at most two replacements, and the run ended unsolved once its last agent stopped. The last framing round (§6.9) allowed five.
 - **Metrics:** in order of weight, goals proved (and, for unfinished team runs, the share of nodes proved); time from launch to a verified goal; tokens summed over agents; compile checks.
 - **Isolation:** agents could use only shell and file tools inside their run's folder. Every call to a banned tool was logged.
 
@@ -258,7 +266,7 @@ Quitting was still the main failure: all three first solo agents and two of nine
 
 ### 6.3 The full goal from scratch, and prompt framing
 
-The last rounds give no lemmas: agents prove the whole goal from scratch. They also test whether one framing line in the prompt changes how often agents quit. Each framing went into one solo run and one team run per wave, and the runs of a wave started together. Waves 1 and 2 tested four framings. Wave 3 dropped the worst of them (L) and added a control with no framing line (N) and a variant with emotional stimuli (P).
+The next rounds give no lemmas: agents prove the whole goal from scratch, with a two-step outline in the prompt. They also test whether one framing line in the prompt changes how often agents quit. Each framing went into one solo run and one team run per wave, and the runs of a wave started together. Waves 1 and 2 tested four framings. Wave 3 dropped the worst of them (L) and added a control with no framing line (N) and a variant with emotional stimuli (P). Wave 4 repeated N and P.
 
 - **E, expect success:** every part of the goal has been proved before with these tools; a gap that looks hard is usually a missing lemma name.
 - **R, true record:** the real base rates from earlier rounds.
@@ -273,17 +281,17 @@ The last rounds give no lemmas: agents prove the whole goal from scratch. They a
 | R, true record | 1–3 | 3/3 (15.6–20.7 min) | 1/3 (34.1 min) | 2 of 20 |
 | F, invented record | 1–3 | 3/3 (15.5–24.2 min) | 2/3 (26.5–34.1 min) | 7 of 22 |
 | L, invented leaderboard | 1–2 | 1/2 (13.8 min) | 0/2 | 6 of 14 |
-| N, no framing | 3 | 1/1 (21.8 min) | 0/1 | 1 of 8 |
-| P, true record + emotional stimuli | 3 | 1/1 (27.0 min) | 1/1 (26.7 min) | 2 of 7 |
-| All | | 12/13 | 6/13 | 21 of 90 |
+| N, no framing | 3–4 | 2/2 (21.8–24.4 min) | 0/2 | 5 of 16 |
+| P, true record + emotional stimuli | 3–4 | 2/2 (12.0–27.0 min) | 1/2 (26.7 min) | 3 of 13 |
+| All | | 14/15 | 6/15 | 26 of 104 |
 
-Per-run and per-agent numbers are in [`results/`](results) (`framing_wave1.csv` to `framing_wave3.csv`).
+Per-run and per-agent numbers are in [`results/`](results) (`framing_wave1.csv` to `framing_wave4.csv`).
 
-**Team vs solo.** Teams solved 12 of 13 runs and solo agents 6 of 13 (Fisher's exact test, p = 0.03). Solved team runs took 13.8 to 35.2 minutes (median 19.5), solved solo runs 23.8 to 34.1 (median 27.5). Two things favor the team in this comparison. A team run could use up to five agents (three plus two replacements) against three for a solo run. And team runs used more tokens: a median of 639k per run against 436k.
+**Team vs solo.** Teams solved 14 of 15 runs and solo agents 6 of 15 (Fisher's exact test, p = 0.005). Solved team runs took 12.0 to 35.2 minutes (median 19.5), solved solo runs 23.8 to 34.1 (median 27.5). Two things favor the team in this comparison. A team run could use up to five agents (three plus two replacements) against three for a solo run. And team runs used more tokens: a median of 639k per run against 431k.
 
-**How runs failed.** Every one of the eight failed runs ended the same way: its last allowed agent quit while the stalk lemma was still open, with at most 9 of the 200 checks used. Four of the eight also lacked Step B. No run ran out of budget. Most successful runs bridged the stalk lemma through local surjectivity: Mathlib's `Sheaf.isLocallySurjective_iff_epi'` (or `TopCat.Sheaf.isLocallySurjective_iff_epi`), then `locally_surjective_iff_surjective_on_stalks` or a short argument by hand. Two took the sheafification route instead ([ROUTES.md](ROUTES.md)). The 18 from-scratch proofs are 391 to 662 lines long.
+**How runs failed.** Every one of the ten failed runs ended the same way: its last allowed agent quit, with at most 9 of the 200 checks used. In the first eight, the stalk lemma was still open, and four of them also lacked Step B. No run ran out of budget. Most successful runs bridged the stalk lemma through local surjectivity: Mathlib's `Sheaf.isLocallySurjective_iff_epi'` (or `TopCat.Sheaf.isLocallySurjective_iff_epi`), then `locally_surjective_iff_surjective_on_stalks` or a short argument by hand. Two took the sheafification route instead ([ROUTES.md](ROUTES.md)). The 20 proofs from these waves are 391 to 662 lines long.
 
-**Framing.** None of E, R and F was clearly better than the others: they solved 5, 4 and 5 of their 6 runs. The leaderboard (L) did worst, with 1 of 4 runs solved and 6 of 14 agents quitting before any compile check; pooled against E, R and F, that is p = 0.08 for runs. The invented record (F) gave no edge over the true one (R); if anything, more of its agents quit before a check (7 of 22, against 5 of 39 under E and R; p = 0.10). We therefore use the true record, for honesty rather than performance. N and P ran in one wave only, one run per arm, so they cannot be compared with the others.
+**Framing.** None of E, R and F was clearly better than the others: they solved 5, 4 and 5 of their 6 runs. The leaderboard (L) did worst, with 1 of 4 runs solved and 6 of 14 agents quitting before any compile check; pooled against E, R and F, that is p = 0.08 for runs. The invented record (F) gave no edge over the true one (R); if anything, more of its agents quit before a check (7 of 22, against 5 of 39 under E and R; p = 0.10). We therefore use the true record, for honesty rather than performance. N and P ran in two waves, one run per arm each. P solved 3 of 4 runs and N 2 of 4; in wave 4, all three solo agents under N quit before a single compile check. These counts are too small to rank N and P.
 
 ### 6.4 Effort level and a stop rule
 
@@ -300,30 +308,123 @@ All six runs were solved, including all three solo runs against 1 of 3 at baseli
 
 Effort does not change the price per token, only how many tokens are used. The harness reports roughly each agent's final context, not its output or thinking tokens, which is where effort acts, so these runs cannot show the cost effect of effort. On the reported totals, the six runs (329k–576k tokens) were no more expensive than the baseline (457k–630k).
 
+### 6.5 Checkpoints (v7)
+
+Through v6, a solo agent that quit took its partial proof with it: its replacement saw only the lessons and the last failed check. v7 adds `checkpoint`, a compile check that accepts `sorry`, lists each gap with its exact goal and saves the file; `next` shows the next agent the best and the last checkpoint on its node. v7 drops v6's automatic re-routing, which no run had needed. We tested v7.1 on the full goal from scratch with the outline, the true-record framing (R) and xhigh, three runs per arm.
+
+| Run | Proved | Minutes | Compile checks | Of them checkpoints | Tokens, all agents | Agents |
+| --- | --- | --- | --- | --- | --- | --- |
+| VT4, team | Yes | 10.0 | 11 | 0 | 439k | 3 |
+| VT6, team | Yes | 17.0 | 14 | 8 | 503k | 3 |
+| VT5, team | Yes | 21.3 | 25 | 13 | 686k | 4 |
+| VS1, solo | Yes | 38.6 | 12 | 11 | 626k | 3 |
+| VS3, solo | Yes | 39.7 | 20 | 19 | 511k | 3 |
+| VS2, solo | Yes | 45.2 | 19 | 18 | 598k | 3 |
+
+All six runs were solved. Every solo run used all three of its agents in the same way: the first two quit, each leaving a checkpoint with fewer gaps (3 or 4 gaps, then 1), and the last agent closed the last gap, which was the stalk lemma every time. Under the same framing without checkpoints (§6.3, R), 1 of 3 solo runs was solved; 3 of 3 against 1 of 3 is not significant (p = 0.4), but the mechanism is visible in every run. Solo runs got slower (38.6–45.2 minutes against 34.1), since each agent spent time on its predecessor's checkpoint. Team runs solved in 10.0–21.3 minutes with 11–25 checks, against 15.6–20.7 minutes and 16–23 checks at R baseline.
+
+A first version (v7.0) let a team agent checkpoint the unsplit goal; in all three team runs, one agent then held the goal while its teammates waited. v7.1 requires a sketch before the goal can be checkpointed in a team, and the team runs were repeated; the table shows the repeat.
+
+### 6.6 No outline
+
+The outline in the prompt gives away the two ideas the proof needs. A harder version of the task leaves it out: the prompt states the goal and the hypotheses, and the true-record line says that earlier agents proved the goal when the prompt included the author's outline. Three runs per arm, v7.1, xhigh.
+
+| Run | Proved | Minutes | Compile checks | Tokens, all agents | Agents |
+| --- | --- | --- | --- | --- | --- |
+| OT3, team | Yes | 23.1 | 30 | 748k | 5 |
+| OT2, team | Yes | 25.1 | 20 | 781k | 5 |
+| OT1, team | Yes | 34.1 | 36 | 794k | 5 |
+| OS1, solo | No | — | 2 | 209k | 3 |
+| OS2, solo | No | — | 3 | 217k | 3 |
+| OS3, solo | No | — | 3 | 209k | 3 |
+
+Teams solved 3 of 3 and solo agents 0 of 3 (p = 0.1). Every solo run ended within 6.5 minutes: its three agents together made 2 or 3 checkpoints and no proof attempt. The missing idea is that j_*(F|_U) has zero stalks outside the closure of U, so the cokernel of the unit F → j_*(F|_U) is supported on the frontier of U, which is closed with empty interior, and the second hypothesis applies to it. Solo agents saw the cokernel supported on X ∖ U, concluded that U had to be dense, and stopped. In each team run some agent found the frontier argument and sketched the goal along it; other agents proved the pieces. In OT2, one agent had first posted the density claim as a lesson, and a later agent found the route anyway. The three team proofs are 568 to 715 lines.
+
+### 6.7 A second target
+
+To see whether the platform works beyond one theorem, we stated a second one, taken from the author's question about a counterexample on S³: for V ⊆ X and the inclusions j : V → X and ℓ : closure V → X, the pushforwards j_* M_V and ℓ_* M_{closure V} of constant sheaves are isomorphic, provided every point of closure V has arbitrarily small open neighbourhoods meeting V in a preconnected set ([`lean/StatementB.lean`](lean/StatementB.lean)). The prompt carried an informal proof. Solo run BS1 proved it in 10.9 minutes (2 agents, 7 checks, 299k tokens), through Mathlib's sheaf of locally constant functions and a locally bijective map from the constant presheaf. Team run BT2 proved it in 11.8 minutes (4 agents, 20 checks, 537k tokens). A first team run (BT1) had stated a sheaf morphism as a sketch axiom, which no one could prove; it was stopped after 4 minutes, and v7.2 now rejects such lemmas. With both arms solving it in about 11 minutes, this target does not separate them, so we ran no more on it.
+
+### 6.8 Which platform setup is strongest
+
+The no-outline goal separates teams from solo agents, so the last rounds used it, team runs only, to pick the strongest setup and then the best framing. Four setups ran side by side, one run each, with the true-record framing and at most two replacements per run (five agents):
+
+| Run | Setup | Proved | Minutes | Compile checks | Agents | First agents that quit before any check |
+| --- | --- | --- | --- | --- | --- | --- |
+| T02 | v7.3, medium effort | Yes | 28.8 | 17 | 5 | 2 of 3 |
+| T03 | v7.3, xhigh, three search engines | Yes | 33.7 | 45 | 5 | 0 of 3 |
+| T01 | v7.3, xhigh | No: one lemma open at the cap | — | 22 | 5 | 2 of 3 |
+| T04 | v6, xhigh (no checkpoints) | No: one lemma open at the cap | — | 21 | 5 | 3 of 3 |
+
+Both failures came within one lemma: T01's last open node was the stalk of a sheaf cokernel, T04's the Čech cone homotopy. T03 made only 13 library searches, and its proof uses the same Mathlib lemmas as runs with LeanSearch alone, so its success says nothing about search. With one run per setup, none of these differences means anything on its own.
+
+The round showed a failure we had not seen at this scale. Within six minutes, 7 of the 12 first agents quit without a single check, and most of them gave the same reason. The cokernel of the unit is supported on X ∖ U, they argued, so the second hypothesis applies only if U is dense, and the goal must be missing a hypothesis. The step they missed is that j_*(F|_U) has zero stalks off the closure of U, which puts the support on the frontier. The first agent to reach this conclusion recorded it as a lesson; teammates who read the lesson agreed and quit, often within a minute or two. In T03 a sketched lemma really had lost a hypothesis, and the agent who found that quit too, believing that only the author could change a statement, though re-sketching its parent was allowed.
+
+We therefore made v7.4 (§3.3) before the framing round. A lesson that says a statement cannot be proved is filed as an unverified doubt, shown apart from the Lean lessons, with a note that a sketched lemma can be false and should be routed around by re-sketching its parent, while a goal holds as stated, so an argument that it needs an extra hypothesis has a wrong step. The handoff for a stuck lemma names its parent. From v7.4 on, a run could also use up to eight agents (five replacements).
+
+### 6.9 Framing on the harder target
+
+The framing round ran on v7.4 at xhigh, two runs per framing. Every framing kept the platform's own text, including v7.4's paragraph on doubts.
+
+- **N:** no framing line.
+- **R:** the true record (agents proved this goal before when the prompt included the author's outline; this prompt has none).
+- **RS:** Anthropic's stop rule for long agent prompts, then R.
+- **RE:** R, then the three EmotionPrompt sentences (P in §6.3).
+- **RSE:** the stop rule, R and the EmotionPrompt sentences.
+
+| Framing | Runs proved | Proved by the first three agents | Minutes | First agents that quit before any check |
+| --- | --- | --- | --- | --- |
+| RS, stop rule + true record | 2 of 2 | 2 of 2 | 26.1, 30.9 | 2 of 6 |
+| RE, true record + encouragement | 2 of 2 | 2 of 2 | 29.8, 45.8 | 3 of 6 |
+| RSE, all three | 2 of 2 | 1 of 2 | 24.0, 57.2 | 3 of 6 |
+| N, no framing | 1 of 2 | 1 of 2 | 25.9 | 3 of 6 |
+| R, true record | 1 of 2 | 0 of 2 | 44.5 | 3 of 6 |
+
+Per-run and per-agent numbers are in [`results/`](results) (`platform_tournament.csv`, `framing_hard.csv`).
+
+Eight of the ten runs were proved, every one of them with at most four agents. The two that were not:
+
+- **T05 (R)** used all eight agents and failed. Its first sketch had dropped the goal's hypotheses from a lemma, which made the lemma false. The six agents who came after all showed that it was false (with the zero comparison map and a one-set cover) and filed the doubt, but none re-sketched the goal around it, even with v7.4's pointer in the handoff.
+- **T11 (N)**: all three first agents quit within three minutes, without a check, on the density argument. The session ended before replacements could run, so this run is unfinished rather than failed.
+
+In four runs, a later agent explicitly refuted a teammate's doubt (T08, T09, T12, T14) and the team went on to prove the goal; in T09 the first three agents had all quit, and the first replacement proved every lemma.
+
+The stop rule with the true record (RS) did best: both runs were proved by their first three agents, in 26 and 31 minutes, and the fewest of its first agents quit before a check. With two runs per framing, though, the gaps between framings are within chance: 14 of the 30 first agents quit before any check, spread between 2 and 3 per framing.
+
 ## 7. Discussion
 
 **Quitting, not capability, was the main failure.** In every round, most failed or slow runs trace to agents that stopped early, often before a single compile check. They had judged the remaining gaps too hard, sometimes with most of their budget left. Replacement agents rescued many runs, and the team arm absorbed quitters better: other agents kept working on the open nodes. Tools that made exploration cheap (`probe`) also made quitting cheap. A rule that forced real attempts (the v6 commit rule) made some agents quit sooner instead.
 
-**Team vs solo.** With the core lemmas given, the team arm was the more reliable one (12 of 12 runs against 7 of 9). Solo agents that persisted were often as fast or faster, and used fewer tokens per run. From scratch, the gap in reliability widened to 12 of 13 against 6 of 13, the one difference in this paper that clears p < 0.05. That fits the design's intent: when no single context holds the whole proof comfortably, splitting it into claimed lemmas helps. Part of it is simply more agents: a team run could use five agents and a solo run three, and other team agents kept working when one quit. The cost is tokens: team runs generally used more than solo runs, for example 356k–530k against 309k–319k in v6, and medians of 639k against 436k from scratch.
+**Agents quit on wrong arguments, and teammates believed them.** On the harder target, the most common reason to quit was a mathematical claim, not a Lean error: that the goal needed U to be dense. The claim was wrong, but a teammate who read it as a lesson usually agreed and quit within a minute or two. Teams still won because someone eventually checked the claim instead of trusting it: in OT2, T08, T09, T12 and T14 a later agent found the frontier argument and refuted the doubt. A doubt can also be right: twice a sketch had lost a hypothesis, which made a lemma false. Then the agents who saw this quit instead of re-sketching the parent, though the platform allowed it and, from v7.4 on, said so in the handoff. Agents treated a pinned statement, even one written by another agent, as something only the author could change.
+
+**Team vs solo.** With the core lemmas given, the team arm was the more reliable one (12 of 12 runs against 7 of 9). Solo agents that persisted were often as fast or faster, and used fewer tokens per run. From scratch, the gap in reliability widened to 14 of 15 against 6 of 15, the one difference in this paper that clears p < 0.05; without the outline it was 3 of 3 against 0 of 3. That fits the design's intent: when no single context holds the whole proof comfortably, splitting it into claimed lemmas helps. Part of it is simply more agents: a team run could use five agents and a solo run three, and other team agents kept working when one quit. The cost is tokens: team runs generally used more than solo runs, for example 356k–530k against 309k–319k in v6, and medians of 639k against 431k from scratch.
 
 **One Mathlib bridge decided the hardest step.** Mathlib has all the parts for the stalks of a sheaf cokernel, but no direct lemma. Agents that found the bridge from a sheaf epimorphism to local surjectivity, and from there to surjectivity on stalks, finished, as did two teams that built a bridge through sheafification; agents that did neither stopped there. Search was not what failed. In four of the eight failed runs, LeanSearch had already returned `isLocallySurjective_iff_epi'` to an agent. For the other four, and for the team that built its own bridge through sheafification, we replayed their 47 search queries about stalks, sheaves and epimorphisms through two more engines, LeanExplore and the Lean index of TheoremSearch. Neither returned a bridge lemma in its top five for any of them. Asked directly ("an epimorphism of sheaves is surjective on stalks"), all three engines rank `isLocallySurjective_iff_epi'` or its variant in their top five. The failing agents lacked the right question, or the persistence to use the answer. Sharing lessons across projects, not only within a run, may help more than another search engine. [ROUTES.md](ROUTES.md) compares the routes the agents found for this step and the others.
 
 **Platform features.** Alternative routes (v4) were never used. `next`, `probe` and library search (v5) cut the team's compile checks from 30–32 to 6–12. `goals` and the commit rule (v6) came with faster runs in both arms, but three runs per version cannot separate these changes from chance.
 
-**Framing.** Over three waves, expecting success, the true record and an invented record performed alike. The leaderboard came with the most agents quitting before a check and solved 1 of 4 runs, which is suggestive but not significant (p = 0.08). Inventing a better record did not help, so there is no performance reason to put false claims in a prompt. The invented framings were test conditions, not claims about real runs.
+**Framing.** Over the four waves of §6.3, expecting success, the true record and an invented record performed alike. The leaderboard came with the most agents quitting before a check and solved 1 of 4 runs, which is suggestive but not significant (p = 0.08). Inventing a better record did not help, so there is no performance reason to put false claims in a prompt. The invented framings were test conditions, not claims about real runs.
+
+**The strongest setup and framing.** No comparison in the last two rounds clears chance: one run per setup, two per framing. What the evidence supports, all of it from this paper:
+- **Teams, not single agents,** when the argument has to be found: 3 of 3 against 0 of 3 without the outline, 14 of 15 against 6 of 15 with it (p = 0.005).
+- **Checkpoints (v7.1 or later)** rather than v6: they carried solo progress across quitting agents in every v7 solo run, and the one v6 run of the platform round failed with one lemma left.
+- **v7.4's separate doubts**, which cost nothing, and enough replacements: every solved run of the last round needed at most four agents, but the two runs that failed at the five-agent cap of the platform round each had one lemma left. Agents that quit early are cheap (about 75k tokens each).
+- **Medium effort is enough:** it solved its run, and the medium-effort runs of §6.4 solved theirs; tokens cost the same at every effort level, and lower effort usually means fewer of them.
+- **LeanSearch alone:** extra search engines did not change what the agents found (§6.8 and the replay above).
+- **Framing: the true record with Anthropic's stop rule (RS).** It did best in the last round, the xhigh stop-rule team was also the cheapest in §6.4, and it states nothing false. The evidence for it over the true record alone is weak.
 
 ## 8. Limitations
 
-- **Small samples and one model:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for E, R and F, 2 for L and 1 for N and P; in the effort round, 1 per cell; all with Claude Haiku, at xhigh effort except in the effort round. Many of the differences reported here are within chance.
+- **Small samples and one model:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for E, R and F, 2 for L, N and P; on the harder target, 1 run per platform setup and 2 per framing; in the effort round, 1 per cell; all with Claude Haiku, at xhigh effort except in the effort round. Many of the differences reported here are within chance.
 - **A conditional theorem:** the hypotheses stand in for theories Mathlib lacks (§2.3). The statements were drafted by Claude; a statement that drifted from the mathematics would make the proofs worthless.
 - **Token counts are not costs:** they approximate each agent's final context size, including about 55k of fixed overhead per agent. They leave out the context re-read on every turn and do not separate output or thinking tokens, so they cannot show what a run, or a change of effort level, really costs.
 - **Trust and dependency:** proofs are checked on AXLE's servers, not re-checked locally. An AXLE outage or rate limit stalls every run.
-- **Operator effects:** one unreleased claim delayed a run (v6, HD1). In v6 one agent read other runs' folders, after which every run got an isolated folder.
+- **Operator effects:** one unreleased claim delayed a run (v6, HD1). In v6 one agent read other runs' folders, after which every run got an isolated folder. In the last framing round one run (T11) ended after its first three agents because the session ran out of time, not because its replacements were spent. That round also changed two things at once relative to the platform round (v7.4, and up to eight agents), so the two rounds cannot be compared directly. v7.4 tested doubts only on the first 300 characters of a lesson, so a few doubts were filed as lessons; the published v7.4.1 tests the whole text.
 - **Stray tool calls:** agents called banned tools in every round, despite instructions: a places search, an artifact reader, a memory listing, a clock, the built-in browser, one-off scheduled reminders, a docs help page and a repository listing. None changed anything, but runs had to be watched, and the desktop app was kept closed so that calls reaching the operator's computer would fail.
 
 ## 9. Future work
 
-- A checkpoint command that records partial proofs with their exact open gaps, so the next agent starts from them.
+- Making re-routing the default when agents agree that a sketched lemma is false: the platform could re-open its parent itself, as v6 did for stuck lemmas.
+- Testing a doubt before it spreads: ask the doubting agent for a counterexample in Lean (AXLE has a `disprove` tool), and show the doubt only if one is found.
 - The same protocol with other models.
 - Lessons that carry over between projects.
 - Two of Archon's ideas: a DAG built from a blueprint before proving starts, and racing lanes of different models on the same lemma.
@@ -334,7 +435,7 @@ Effort does not change the price per token, only how many tokens are used. The h
 This repository contains:
 - the pinned statements ([`lean/`](lean));
 - every verified proof ([`lean/proofs/`](lean/proofs));
-- the platform ([`platform/p2m.py`](platform/p2m.py));
+- the platform: v7.4.1 in [`platform/p2m.py`](platform/p2m.py), v6 in [`platform/p2m_v6.py`](platform/p2m_v6.py), and the scripts and prompt templates of the last two rounds in [`platform/tournament/`](platform/tournament);
 - the prompts ([`prompts/`](prompts));
 - per-run and per-agent results ([`results/`](results)).
 

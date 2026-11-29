@@ -1,0 +1,7 @@
+run,arm,solved,minutes_to_proof,checks,checkpoints,probes,searches,tokens_all_agents,agents,platform
+OT1,dag,True,34.1,36,16,56,29,793538,5,v7.1
+OT2,dag,True,25.1,20,1,46,27,780598,5,v7.1
+OT3,dag,True,23.1,30,1,29,21,747918,5,v7.1
+OS1,direct,False,,2,2,3,0,208936,3,v7.1
+OS2,direct,False,,3,3,1,0,216683,3,v7.1
+OS3,direct,False,,3,3,0,0,209324,3,v7.1

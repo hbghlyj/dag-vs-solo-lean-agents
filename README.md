@@ -11,10 +11,10 @@ The target is a sheaf-cohomology proposition: H<sup>n+1</sup>(X, j<sub>\*</sub>(
 
 ## No local Lean setup
 
-The whole platform is one Python file that uses only the standard library ([`platform/p2m.py`](platform/p2m.py)). Nothing about Lean is installed on the machine running the agents:
+The whole platform is one Python file that uses only the standard library ([`platform/p2m.py`](platform/p2m.py), now v7.4.1: checkpoints, sketch lemmas checked to be propositions, and doubts filed apart from Lean lessons; v6, used through §6.4 of the paper, is [`platform/p2m_v6.py`](platform/p2m_v6.py)). Nothing about Lean is installed on the machine running the agents:
 
 - **Compiling:** every check, probe and proof-state query is an HTTPS call to [AXLE](https://axle.axiommath.ai) (Axiom's cloud Lean service), on its Lean 4.36.0 environment with Mathlib preloaded.
-- **Library search:** goes to [LeanSearch](https://leansearch.net) and [Loogle](https://loogle.lean-lang.org).
+- **Library search:** goes to [LeanSearch](https://leansearch.net) and [Loogle](https://loogle.lean-lang.org); `P2M_LIBSEARCH_ENGINES=leansearch,leanexplore,theoremsearch` adds LeanExplore and TheoremSearch.
 - **Nothing to install:** no elan, no lake, no Mathlib checkout or multi-gigabyte build cache, no Docker image. An agent needs only a shell and network access.
 
 So the platform runs in sandboxes where installing Lean isn't possible. Every run in this repo ran in such a sandbox. A warm check took about 0.5 to 0.7 s in testing; a 500-line proof takes longer.
@@ -27,13 +27,14 @@ python3 p2m.py status --agent A1           # the DAG, lessons and the agent's cl
 python3 p2m.py next --agent A1             # claim the most urgent open node
 python3 p2m.py probe my_test.lean --agent A1   # free-standing Lean run on AXLE (#check, exact?, sorry allowed)
 python3 p2m.py prove my_proof.lean --agent A1  # a real check against the pinned statement
+python3 p2m.py checkpoint draft.lean --agent A1  # a check that accepts sorry: lists each gap and saves the file for the next agent
 ```
 
 `config.json` holds the pinned goals and `preamble.lean` the fixed definitions. The ones shipped here are for the from-scratch goal. Environment variables set the budgets (`P2M_PROBE_CAP`, `P2M_SEARCH_CAP`, `P2M_CLAIM_BUDGET`, `P2M_COMMIT_EVERY`).
 
 ## Results at a glance
 
-Each round has 3 runs per arm. The from-scratch framing experiment ran three waves of one run per arm per framing, and the effort round one run per arm per variant. Each run gets at most 2 replacement agents when an agent quits.
+Most rounds have 3 runs per arm. The from-scratch framing experiment ran four waves of one run per arm per framing, and the effort round one run per arm per variant. Each run gets at most 2 replacement agents when an agent quits (5 in the last round).
 
 | Round | What agents were given | Team (DAG) | Solo |
 | --- | --- | --- | --- |
@@ -42,17 +43,25 @@ Each round has 3 runs per arm. The from-scratch framing experiment ran three wav
 | v4 | + alternative routes (OR nodes) | 3/3, 19.2–21.0 min | not run |
 | v5 | + `next` scheduler, `probe`, LeanSearch/Loogle | 3/3, 9.3–23.6 min | 2/3, 14.0–15.5 min |
 | v6 | + `goals`, a commit rule, stuck advice | 3/3, 10.1–14.0 min | 2/3, 13.3–13.5 min |
-| From scratch, framing waves 1–3 | Full goal **from scratch**, six prompt framings | 12/13, 13.8–35.2 min | 6/13, 23.8–34.1 min |
+| From scratch, framing waves 1–4 | Full goal **from scratch** with a proof outline, six prompt framings | 14/15, 12.0–35.2 min | 6/15, 23.8–34.1 min |
 | From scratch, effort round | High effort, medium effort, or xhigh + a stop rule | 3/3, 13.3–16.0 min | 3/3, 21.2–29.3 min |
+| v7 | + `checkpoint` (partial proofs handed to the next agent) | 3/3, 10.0–21.3 min | 3/3, 38.6–45.2 min |
+| No outline | Full goal from scratch, **no proof outline** (v7.1) | 3/3, 23.1–34.1 min | 0/3 |
+| Second target | Constant sheaves on V and its closure, informal proof given | 1/1, 11.8 min | 1/1, 10.9 min |
+| Platform round | No outline; v7.3 at xhigh, at medium effort, with three search engines; v6 | 2/4 (medium effort, three engines) | not run |
+| Framing round | No outline; v7.4; five framings, two runs each | 8/10, 24.0–57.2 min | not run |
 
 Main findings so far:
 
-- The team arm became the more reliable one: it solved every run from v3 to v6, and 12 of 13 from scratch against 6 of 13 for solo agents (Fisher's exact test, p = 0.03). A team run could use more agents (five against three) and more tokens.
+- The team arm became the more reliable one: it solved every run from v3 to v6, 14 of 15 from scratch against 6 of 15 for solo agents (Fisher's exact test, p = 0.005), and 3 of 3 against 0 of 3 with no outline. A team run could use more agents (five against three) and more tokens.
 - When a solo agent kept going, it was often as fast as the team or faster, and cheaper in tokens.
 - Most solo failures came from agents that **quit early**, often before a single compile check. That was the dominant failure mode in every version.
-- From scratch, every failed run was still missing the same lemma: the zero stalks of a sheaf cokernel. Most successful runs found the Mathlib bridge `Sheaf.isLocallySurjective_iff_epi'` → surjective on stalks; two built one through sheafification.
-- None of the framing lines clearly helped: expecting success, the true record and an invented record did about equally well. An invented leaderboard did worst. Leaving the line out (one wave only) solved the team run and failed the solo run.
+- From scratch with the outline, most failed runs were still missing the same lemma: the zero stalks of a sheaf cokernel. Most successful runs found the Mathlib bridge `Sheaf.isLocallySurjective_iff_epi'` → surjective on stalks; two built one through sheafification.
+- None of the framing lines clearly helped: expecting success, the true record and an invented record did about equally well. An invented leaderboard did worst.
 - Lower effort (high, medium) or Anthropic's stop rule did not hurt: all six runs of that round were solved, one run per cell. Agents still quit at every effort level.
+- Checkpoints (v7) carried solo progress across quitting agents: all three solo runs finished, each by its third agent.
+- Without the outline, agents mostly quit on a wrong argument (that the goal needs U dense), and teammates who read it as a lesson often quit too. v7.4 files such doubts apart from the Lean lessons.
+- **Recommended setup**, on the evidence so far (no comparison in the last rounds clears chance): a team with checkpoints and separate doubts (v7.4.1), replacements for agents that quit, medium effort, LeanSearch alone, and the true record with Anthropic's stop rule. See §7 of the paper.
 
 All verified proofs are in [`lean/proofs/`](lean/proofs); the different routes they take are compared in [ROUTES.md](ROUTES.md). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
 
@@ -84,11 +93,18 @@ ROUTES.md                     the different proof routes the agents found, step 
 docs/agent-loop.png           the agent loop
 lean/Pilot.lean               pilot statements (three core lemmas, proofs as sorry)
 lean/Statement.lean           the pinned full statement (proof as sorry)
+lean/StatementB.lean          the second target (proof as sorry)
 lean/proofs/pilot/QG1.lean    pilot run QG1: definitions + the three lemmas, proved; the preamble for v3–v6
 lean/proofs/v3 … v6/          every solved full-goal run with the pilot lemmas given
-lean/proofs/from-scratch/     the from-scratch proofs (framing waves 1 to 3)
+lean/proofs/from-scratch/     the from-scratch proofs (framing waves 1 to 4)
 lean/proofs/effort/           the effort-round proofs
-platform/p2m.py               the platform (v6), standard library only
+lean/proofs/v7/               the checkpoint (v7.1) proofs
+lean/proofs/no-outline/       the team proofs without a proof outline
+lean/proofs/target-b/         the second target's proofs
+lean/proofs/tournament/       the platform-round and last framing-round proofs
+platform/p2m.py               the platform (v7.4.1), standard library only
+platform/p2m_v6.py            the platform as of v6 (pilot to the effort round)
+platform/tournament/          scripts, platform versions and prompt templates of the last two rounds (paths are from the original sandbox)
 platform/config.json          pinned goal for the from-scratch runs
 platform/preamble.lean        fixed definitions for the from-scratch runs
 platform/setup_runs.py        how the framing runs were created (paths are from the original sandbox)

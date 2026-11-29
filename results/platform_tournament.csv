@@ -1,0 +1,5 @@
+run,platform,effort,engines,setup,solved,minutes_to_proof,checks,checkpoints,probes,searches,tokens_all_agents,agents,first_agents_quit_without_a_check
+T01,v73,xhigh,ls,"v7.3, xhigh, LeanSearch",False,,22,1,25,23,395613,5,2
+T02,v73,medium,ls,"v7.3, medium effort, LeanSearch",True,28.8,17,2,48,30,780095,5,2
+T03,v73,xhigh,all,"v7.3, xhigh, three search engines",True,33.7,45,19,42,13,803092,5,0
+T04,v6,xhigh,ls,"v6, xhigh, LeanSearch",False,,21,0,19,22,673380,5,3

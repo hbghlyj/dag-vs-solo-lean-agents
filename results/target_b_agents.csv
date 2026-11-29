@@ -1,0 +1,7 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+BS1a,BS1,direct,81903,14,75149,"goal open; checks=1 (checkpoint: reduced to an iso of underlying presheaves via fullyFaithfulSheafToPresheaf.preimageIso, 1 gap); no Mathlib description of constant-sheaf sections (quit after 1 min; replaced by BS1b); RULE BREAK: mcp__claude-artifacts__guide (topic list only)"
+BT2x,BT2,dag,95717,18,204629,checkpointed [2] restriction_bijective (whole statement as one gap); recorded Sheaf API names and a split plan; checks=1 (quit after 3.5 min; replaced by BT2w)
+BS1b,BS1,direct,217596,46,575993,"PROVED the full sheaf version: built the sheaf of locally constant functions (subsheafToTypes), showed the constant presheaf -> it is locally bijective so its sheafification is an iso, then the restriction bijection; 5 checkpoints + prove; checks=6; RUN SOLVED"
+BT2w,BT2,dag,102932,20,492870,"replacement for BT2x; proved [10] const_to_lc_locallyBijective (let vs have fix), which closed goal [0]; checks=2 (one failed checkpoint); RUN SOLVED"
+BT2y,BT2,dag,207256,54,730625,"sketched goal [0] into [1],[2]; proved [1] sheaf_iso_of_bijective, [6] restrict_LC_injective, [7] restrict_LC_surjective, [11] sheafify_map_iso_of_locallyBijective; sketched [2],[4]; checks=10; RUN SOLVED"
+BT2z,BT2,dag,130938,43,734496,"defined lcPresheaf; proved [5] sheaf_morphism_of_natural, [8] lcPresheaf_isSheaf; sketched [3],[9]; checks=7; RUN SOLVED"

@@ -1,0 +1,3 @@
+run,arm,solved,minutes_to_proof,checks,checkpoints,probes,searches,tokens_all_agents,agents,platform
+BT2,dag,True,11.8,20,2,30,21,536843,4,v7.2
+BS1,direct,True,10.9,7,6,18,29,299499,2,v7.1

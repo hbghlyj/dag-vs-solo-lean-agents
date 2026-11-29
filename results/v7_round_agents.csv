@@ -1,0 +1,20 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+VS1b,VS1,direct,113393,24,239233,"goal open; checks=1 (resubmitted VS1a's checkpoint unchanged, 3 gaps); quit after 4 min, claim released (replaced by VS1c, last allowed); RULE BREAK: mcp__claude-artifacts__read_artifact with slug 'unused' (rejected, read nothing)"
+VS3a,VS3,direct,106986,14,439078,"goal open; checks=4 (all checkpoints); best checkpoint compiles with 4 gaps (kernel-image exactness, stalk lemma, cocycle, homotopy) (quit early holding claim; replaced by VS3b)"
+VS3c,VS3,direct,145370,24,454885,"proved goal (last allowed agent): started from VS3b's 1-gap checkpoint, closed the stalk lemma (route 3, Mathlib lemma) in 1 checkpoint + prove; checks=3; RUN SOLVED"
+VS2a,VS2,direct,131912,20,477733,"goal open; checks=3; checkpoint compiles with 3 gaps (d^2=0, coboundary homotopy, stalk lemma); Step A fully proved (quit early holding claim; replaced by VS2b)"
+VS1a,VS1,direct,176169,25,575076,"goal open; checks=2; checkpoint compiles with 3 gaps (stalk lemma, d^2=0, coboundary homotopy); Step A fully proved (quit early holding claim; replaced by VS1b)"
+VT4x,VT4,dag,145217,21,582891,proved [2] unit_kills_top (Step B; d^2 avoided via naturality); checks=1; RUN SOLVED
+VT4y,VT4,dag,146729,30,599408,sketched goal [0] and [1] surj_unit; proved [5] exact_kernel_factor; checks=4; RUN SOLVED
+VT4z,VT4,dag,147355,22,611930,proved [3] frontier and [4] stalk lemma (route 3); checks=6; RUN SOLVED
+VT5w,VT5,dag,87123,27,635158,"proved [6] ses_image_cokernel (Ext step, image = kernel of cokernel); checks=3; RUN SOLVED"
+VT5y,VT5,dag,156651,44,785265,sketched goal [0] and [1]; proved [5] ses_kernel_image and [7] ext_comp_mk0_comp; checks=5 (quit early; replaced by VT5w)
+VT6y,VT6,dag,235123,47,1018855,"sketched goal [0] and [4]; proved [3] cechMap_cocycle and [5] cech_contract (7 checkpoints + prove); checks=11; RUN SOLVED; RULE BREAK: mcp__claude-artifacts__list_files (rejected, no effect)"
+VT6z,VT6,dag,114584,23,1024329,proved [1] ext_surj_of_vanishing (Ext step); checks=1; RUN SOLVED; RULE BREAK: mcp__claude_ai__current_time (result unused)
+VS2c,VS2,direct,222048,36,1089861,"proved goal (last allowed agent): started from VS2b's 1-gap checkpoint, closed the stalk lemma via stalk exactness (TopCat.Sheaf.exact_iff_stalkFunctor_map_exact); checks=9; RUN SOLVED"
+VS2b,VS2,direct,244275,36,1099631,"goal open; checks=7; started from VS2a's 3-gap checkpoint, closed d^2=0 (sum_involution) and the coboundary homotopy; checkpoint with 1 gap (stalk lemma) (quit early, claim released; replaced by VS2c, last allowed)"
+VT5z,VT5,dag,167988,33,1266199,"proved [2] cok_eta_subsingleton (stalk lemma, route 3; 10 checkpoints on a lapsed claim, then checkpoint + prove); checks=12; RUN SOLVED"
+VT5x,VT5,dag,274229,54,1272390,"proved [3] cech_eta_coboundary and [4] cechD_cechD (sum cancellation; 2 checkpoints + prove); checks=5; RUN SOLVED; RULE BREAK: mcp__claude-artifacts__guide (topic list only, no effect)"
+VS3b,VS3,direct,258277,36,1449991,"goal open; checks=13; started from VS3a's 4-gap checkpoint, closed kernel-image exactness, cocycle and homotopy; checkpoint with 1 gap (stalk lemma) (quit early, claim released; replaced by VS3c, last allowed)"
+VS1c,VS1,direct,336017,37,1460429,"proved goal (last allowed agent): started from VS1b's 3-gap checkpoint, closed homotopy, d^2=0 (sum_involution) and stalk lemma (route 3, by hand via imageSieve); checks=9; RUN SOLVED; RULE BREAK: mcp__claude-code-remote__send_later one-shot 'unused' (trig_01WYFoF1aCFhesRfb38kvYWo)"
+VT6x,VT6,dag,153103,38,2200602,proved [2] stalk_cokernel_zero (route 3; 1 checkpoint + 1 prove); checks=2; RUN SOLVED (final notice; duration includes waiting on its own background probe after the run was solved)

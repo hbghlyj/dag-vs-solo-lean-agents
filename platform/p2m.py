@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mini Prove2Me platform, v6 (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
+"""Mini Prove2Me platform, v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
 
 Agents pick their own work (frontier / claim / release, 10-minute leases), may add definitions
 (`define`, each with a description), describe every lemma (doc comment on each `axiom` of a sketch),
@@ -22,8 +22,11 @@ IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
 MAX_LESSONS, MAX_LESSON_LEN = 30, 300
 LEASE = 600
 SEARCH_CAP = int(os.environ.get("P2M_SEARCH_CAP", "30"))        # library searches per project (cached repeats are free)
+# Optional: which natural-language engines `libsearch` asks (comma-separated; one search is charged per call however many are listed).
+# leansearch (default) | leanexplore (www.leanexplore.com, Mathlib only) | theoremsearch (api.theoremsearch.com, its Lean/Mathlib index)
+LIBSEARCH_ENGINES = [e.strip() for e in os.environ.get("P2M_LIBSEARCH_ENGINES", "leansearch").split(",") if e.strip()]
 COMMIT_EVERY = int(os.environ.get("P2M_COMMIT_EVERY", "4"))     # probes/goals allowed between real compile checks
-PROBE_CAP = int(os.environ.get("P2M_PROBE_CAP", "40"))          # probes per project, separate from compile checks
+PROBE_CAP = int(os.environ.get("P2M_PROBE_CAP", "120"))          # probes per project, separate from compile checks
 STUCK_CLAIMS = int(os.environ.get("P2M_STUCK_CLAIMS", "2"))   # claims ended without a proof before a node counts as stuck
 CLAIM_BUDGET = int(os.environ.get("P2M_CLAIM_BUDGET", "10"))
 AXLE = "https://axle.axiommath.ai/api/v1/check"
@@ -256,6 +259,17 @@ def lessons(run):
     return open(p).read().strip().splitlines() if os.path.exists(p) else []
 def one(t): return " ".join(t.split())
 
+# v7.4: lessons that question whether a statement can be proved are filed as doubts, apart from the Lean lessons
+DOUBT_RE = re.compile(r"cannot be (proved|proven|closed|shown)|can't be (proved|proven|closed)|not provable|unprovable|\bis false\b|may be false|might be false|looks false|counterexample|\bblocked\b|\bdensity\b|\bdense\b|missing hypothes|(needs?|requires?|add|adding) (an? |the )?(extra |additional |missing |new )?hypothes|statement (is|must|should|would|needs?)[^.]{0,30}chang|unless the statement|cannot be applied|does not apply|applies only (if|when)|only applies (if|when)|\bunresolved\b|no (route|way) (past|around)|did not find a (route|way)|doesn't apply|not justified", re.I)
+DOUBT_NOTE = ("DOUBTS raised by agents (unverified opinions that a statement cannot be proved; Lean has not checked them). "
+              "A sketched lemma can be false or miss a hypothesis: re-route around it by claiming its parent and sketching a corrected route. "
+              "Goal statements were pinned by the author and hold as stated: a doubt that implies a goal needs an extra hypothesis has a wrong step.")
+def doubts(run):
+    p = f"{rd(run)}/doubts.md"
+    return open(p).read().strip().splitlines() if os.path.exists(p) else []
+def parents_of(d, k):
+    return sorted(int(p) for p, n in d["nodes"].items() if any(k in r["children"] for r in n["routes"]))
+
 # ---------------- views ----------------
 def status_text(d, aid=None):
     run = d["run"]
@@ -267,6 +281,8 @@ def status_text(d, aid=None):
     les = lessons(run)
     L.append("\nLESSONS shared by agents in this project (read before writing Lean):")
     L += les if les else ["  (none yet)"]
+    dbt = doubts(run)
+    if dbt: L += ["\n" + DOUBT_NOTE] + dbt
     if d["defs"]:
         L.append("\nDefinitions added by agents (usable in any statement or proof; `p2m defs` prints their code):")
         L += [f"  {', '.join(x['names'])} — {x['desc']}  ({x['by']})" for x in d["defs"]]
@@ -280,6 +296,7 @@ def status_text(d, aid=None):
         else: st = "OPEN"
         c = live_claim(d, int(k)); who = f", claimed by {c['agent']}" if c and not n["verified"] else ""
         if n.get("fails") and not n["verified"]: who += f", {n['fails']} failed attempt(s)"
+        if n.get("best_ckpt") and not n["verified"]: who += f", best checkpoint: {n['best_ckpt']['gaps']} gap(s) left"
         L.append(f"[{k}]{' GOAL' if n.get('root') else ''} {n['name']}  {st}{who}\n    : {one(n['type'])}" + (f"\n    -- {n['desc']}" if n.get("desc") else ""))
     if aid and d["agents"][aid].get("node") is not None:
         a = d["agents"][aid]; nid = a["node"]
@@ -291,6 +308,7 @@ def status_text(d, aid=None):
                   f"{'' if d['nodes'][str(k)]['verified'] else '   (not yet proved)'}" for k in us] or ["  (none)"]
         lf = d["nodes"][str(nid)].get("last_fail")
         if lf: L.append(f"\nPrevious failed attempt on your node: {lf['sub']}\n  first error: {lf['err']}\n  (you may start from it)")
+        L += checkpoint_lines(d["nodes"][str(nid)])
     return "\n".join(L)
 
 def frontier_text(d, aid):
@@ -404,6 +422,22 @@ def submit(kind, aid, path):
                 if k not in us: return print(f"REJECTED (no check used): using `{nm}` here would create a cycle.")
                 continue
             new_axs.append((nm, t, ds, ln))
+    if new_axs:   # v7.2: every sketched lemma must be a proposition; data (a map, an object) must come from `define`
+        pre = PREAMBLE + defs_code(run) + "\n" + "\n".join(f"axiom {d['nodes'][str(k)]['name']} : {one(d['nodes'][str(k)]['type'])}" for k in us) + "\n"
+        pre += "\n".join(f"example : Prop := ({one(t)})" for nm, t, ds, ln in new_axs) + "\n"
+        pmsgs, pok = axle(pre)
+        if pok:
+            ln0 = pre.count("\n") - len(new_axs) + 1
+            for m in pmsgs:
+                if m[0] == "error" and "expected to have type" in m[3] and "Prop" in m[3].split("expected to have type")[-1][:40]:
+                    bad = new_axs[min(max(m[1] - ln0, 0), len(new_axs) - 1)][0]
+                    return print(f"REJECTED (no check used): lemma `{bad}` is not a proposition: its statement is data (a map, an object, a number), "
+                                 "and a sketch lemma must be a statement that can be proved. Introduce data with `define` first "
+                                 "(each definition with a `/-- description -/`), then state lemmas about it.")
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]; n = d["nodes"][str(nid)]
+        c = d["claims"].get(str(nid))
+        if c is None or c["agent"] != aid: return print("REJECTED (no check used): your claim lapsed while checking the lemma statements. Run `next`.")
         charge(d, a, nid)
         seq = seqno(run); sub = f"subs/{seq:03d}_{aid}_{kind}_n{nid}.lean"; open(f"{rd(run)}/{sub}", "w").write(code)
         rec = {"seq": seq, "agent": aid, "node": nid, "kind": kind, "sub": sub, "ok": False}
@@ -466,6 +500,101 @@ def submit(kind, aid, path):
             if undescribed: print("Note: add a `/-- description -/` above each lemma next time: " + ", ".join(undescribed))
         log(run, rec); save(run, d)
         print(f"Checks used on this claim: {a['used']}/{a['budget']}. Project checks: {d['used']}/{d['cap']}. Goals verified: {sum(d['nodes'][str(i)]['verified'] for i in range(len(ROOTS)))}/{len(ROOTS)}.")
+
+CKPT_FORBID = [p for p in FORBID if p != r"\bsorry\b"]   # checkpoint: `sorry` marks the gaps
+
+def axle_sorry_lemmas(text):
+    """AXLE sorry2lemma: each `sorry` becomes a lemma whose statement is the exact goal at that gap. Returns a list of statements, or None."""
+    url = AXLE.replace("/check", "/sorry2lemma")
+    body = json.dumps({"content": text, "environment": "lean-4.36.0", "timeout_seconds": 180}).encode()
+    try:
+        res = json.load(urllib.request.urlopen(urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}), timeout=400))
+    except Exception:
+        return None
+    out = []
+    for m in re.finditer(r"(?ms)^(?:lemma|theorem)\s+(\S*sorried\S*)\s(.*?):=\s*sorry\s*$", res.get("content", "")):
+        out.append(" ".join(m[2].split()))
+    return out
+
+def checkpoint_lines(n):
+    out = []
+    for key, title in (("best_ckpt", "Best checkpoint on this node (fewest gaps, compiles)"), ("last_ckpt", "Latest checkpoint on this node")):
+        c = n.get(key)
+        if not c or (key == "last_ckpt" and n.get("best_ckpt") and c["sub"] == n["best_ckpt"]["sub"]): continue
+        out.append(f"\n{title}: {c['sub']} by {c['agent']} — {c['errors']} error(s), {c['gaps']} gap(s). Start from it:")
+        out += [f"  gap at line {g['line']}: {g['goal']}" for g in c["gap_list"][:8]]
+        if c.get("first_error"): out.append(f"  first error: {c['first_error']}")
+    return out
+
+def checkpoint(aid, path):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        nid = a.get("node")
+        c = d["claims"].get(str(nid)) if nid is not None else None
+        if c is None or c["agent"] != aid:
+            a["node"] = None; save(run, d)
+            return print("REJECTED (no check used): you hold no claim. Run `p2m next` (or `claim`) first.")
+        n = d["nodes"][str(nid)]
+        if n["verified"]: return print(f"Node [{nid}] is already VERIFIED.")
+        if d["mode"] == "dag" and n.get("root") and not n["routes"]:
+            # v7.1: in a team, a checkpointed goal leaves the other agents with nothing to claim. Split it first.
+            return print("REJECTED (no check used): in a team, split the goal with `sketch` first: state each gap as a lemma "
+                         "(`axiom name : statement` with a `/-- description -/`) so the other agents can claim them. "
+                         "`checkpoint` is for lemma nodes and for a goal that already has a sketch.")
+        if a["used"] >= a["budget"]: return print("REJECTED: your checks for this claim are used up. `p2m release`, then `p2m next`.")
+        if d["used"] >= d["cap"]: return print("REJECTED: the project's check budget is exhausted. Stop and report.")
+        try: code = open(path).read()
+        except Exception as e: return print(f"REJECTED (no check used): cannot read {path}: {e}")
+        for pat in CKPT_FORBID:
+            if re.search(pat, code): return print(f"REJECTED (no check used): forbidden token matching /{pat}/.")
+        if re.search(r"^\s*axiom\b", code, re.M): return print("REJECTED (no check used): no `axiom` in a checkpoint; mark gaps with `sorry`.")
+        gap_lines = [i + 1 for i, ln in enumerate(code.split("\n")) if re.search(r"\bsorry\b", ln.split("--")[0])]
+        us = usable(d, nid)
+        charge(d, a, nid)
+        seq = seqno(run); sub = f"subs/{seq:03d}_{aid}_checkpoint_n{nid}.lean"; open(f"{rd(run)}/{sub}", "w").write(code)
+        ctx_lines = defs_code(run).split("\n") + [""]
+        ctx_lines += [f"axiom {d['nodes'][str(k)]['name']} : {one(d['nodes'][str(k)]['type'])}" for k in us]
+        head = PREAMBLE + "\n".join(ctx_lines) + "\n" + f"namespace N{nid}\n"
+        cs = head.count("\n") + 1; clen = code.count("\n") + 1
+        text = head + code.rstrip() + f"\nend N{nid}\ntheorem {n['name']} : {n['type']}\n  := @N{nid}.{n['name']}\n"
+        save(run, d)
+    states, msgs, okb = axle_goals(text)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]; n = d["nodes"][str(nid)]
+        if not okb:
+            a["used"] -= 1; a["total"] -= 1; d["used"] -= 1; save(run, d)
+            return print(f"Backend problem, no check charged: {msgs}. Wait a minute and retry.")
+        errs = [m for m in msgs if m[0] == "error"]
+        err_txt = fmt(errs, cs, clen, None, n["name"], n["type"]).strip() if errs else ""
+        bystate = {}
+        for L, st in states:
+            if cs <= L < cs + clen: bystate.setdefault(L - cs + 1, st)
+        gap_list = []
+        lem = axle_sorry_lemmas(text) if gap_lines else []
+        for i, gl in enumerate(gap_lines):
+            if lem and len(lem) == len(gap_lines): goal = "proves " + _short(lem[i], 700)
+            else: goal = "(goal not available; run `goals` on your file to see it)"
+            gap_list.append({"line": gl, "goal": goal})
+        rec = {"agent": aid, "sub": f"{rd(run)}/{sub}", "errors": len(errs), "gaps": len(gap_lines), "gap_list": gap_list,
+               "first_error": first_error(err_txt) if err_txt else "", "t": time.time()}
+        n["last_ckpt"] = rec
+        b = n.get("best_ckpt")
+        if not errs and (b is None or len(gap_lines) <= b["gaps"]): n["best_ckpt"] = rec
+        log(run, {"seq": seq, "agent": aid, "node": nid, "kind": "checkpoint", "sub": sub, "ok": not errs, "gaps": len(gap_lines), "errors": len(errs)})
+        if errs:
+            print(f"CHECKPOINT saved with {len(errs)} error(s) and {len(gap_lines)} gap(s). Fix the errors first; the gaps are listed below.\n{err_txt}")
+        elif gap_lines:
+            print(f"CHECKPOINT OK: the file compiles with {len(gap_lines)} gap(s) left. It is saved and shown to the next agent in `status`."
+                  + (" In a team, consider turning large gaps into lemmas with `sketch`, so other agents can take them." if d["mode"] == "dag" else ""))
+        else:
+            print("CHECKPOINT OK with no gaps: this file is a complete proof. Submit it now with `prove` to verify the node.")
+        for g in gap_list: print(f"  gap at line {g['line']}: {g['goal']}")
+        if a["used"] >= a["budget"]:
+            d["claims"].pop(str(nid), None); a["node"] = None; end_claim_unproved(d, nid)
+            print(f"Your {CLAIM_BUDGET} checks for this claim are used up; your claim was released (your checkpoint stays visible). Run `next` to continue.")
+        save(run, d)
+        print(f"Checks used on this claim: {a['used']}/{a['budget']}. Project checks: {d['used']}/{d['cap']}. A checkpoint never verifies a node; only `prove` or `sketch` can.")
 
 def define(aid, path):
     run = get_agent(aid)
@@ -555,29 +684,17 @@ def pick_next(d):
         roots = [k for k in nodes if d["nodes"][str(k)].get("root") and free(k)]
         if roots: return roots[0], "the goal"
         return "WAIT", "The goal is claimed. Run `next` again in a minute."
-    # 1. re-route: a conditionally proved node whose every proof waits on a stuck lemma (nearest to the stuck lemma first)
-    reroute = []
-    for k in nodes:
-        n = d["nodes"][str(k)]
-        if n["routes"] and k in need and free(k) and not is_stuck(d, k) and is_blocked(d, k):
-            direct_stuck = all(any(is_stuck(d, c) for c in r["children"] if not d["nodes"][str(c)]["verified"]) for r in n["routes"])
-            reroute.append((0 if direct_stuck else 1, -demand.get(k, 0), k))
-    if reroute:
-        k = sorted(reroute)[0][2]
-        stuck = sorted({c for r in d["nodes"][str(k)]["routes"] for c in r["children"] if is_stuck(d, c)})
-        return k, ("RE-ROUTE: every proof of this node waits on a stuck lemma (" + ", ".join(f"[{c}] {d['nodes'][str(c)]['name']}" for c in stuck)
-                   + "). Give it an ALTERNATIVE proof that avoids the stuck lemma(s); its existing proofs stay.")
-    # 2. open lemmas the goals need, not stuck: most-awaited first, then fewest failed claims, then oldest
+    # v7: no automatic re-routing. Every open lemma the goals need is a candidate, stuck ones included:
+    # most-awaited first, then fewest claims that ended without a proof, then oldest.
     opn = [(-demand.get(k, 0), d["nodes"][str(k)].get("dead_claims", 0), k) for k in nodes
-           if not d["nodes"][str(k)]["routes"] and k in need and free(k) and not is_stuck(d, k)]
+           if not d["nodes"][str(k)]["routes"] and k in need and free(k)]
     if opn:
         k = sorted(opn)[0][2]
-        return k, ("a goal" if d["nodes"][str(k)].get("root") else f"an open lemma the goal needs ({demand.get(k, 0)} proof(s) wait on it)")
-    # 3. stuck lemmas, as a last resort
-    st = [(d["nodes"][str(k)].get("dead_claims", 0), k) for k in nodes if not d["nodes"][str(k)]["routes"] and k in need and free(k)]
-    if st:
-        k = sorted(st)[0][1]
-        return k, f"a STUCK lemma ({d['nodes'][str(k)].get('dead_claims', 0)} claims ended without a proof); try a genuinely different approach"
+        if d["nodes"][str(k)].get("root"): return k, "a goal"
+        if is_stuck(d, k):
+            return k, (f"a STUCK lemma the goal needs ({d['nodes'][str(k)].get('dead_claims', 0)} claims ended without a proof, "
+                       f"{demand.get(k, 0)} proof(s) wait on it). Start from what earlier agents left (below), not from scratch")
+        return k, f"an open lemma the goal needs ({demand.get(k, 0)} proof(s) wait on it)"
     return "WAIT", "All remaining work is claimed by other agents. Run `sleep 60`, then `next` again."
 
 def next_cmd(aid):
@@ -598,8 +715,18 @@ def next_cmd(aid):
     d2 = load(run); c = d2["claims"].get(str(pick))
     if not c or c["agent"] != aid: return print("Another agent took that node a moment ago. Run `next` again.")
     n = d2["nodes"][str(pick)]
+    hand = []
+    if n.get("last_fail"): hand.append(f"  last failed attempt: {n['last_fail']['sub']}\n    first error: {n['last_fail']['err']}")
+    hand += checkpoint_lines(n)
+    if hand or is_stuck(d2, pick): hand.append("  Lessons from earlier agents are in `status`; their files are in work/ (you may read them).")
+    par = parents_of(d2, pick)
+    if par and not n.get("root") and (is_stuck(d2, pick) or doubts(run)):
+        hand.append(f"  If you find this lemma false as stated (for example, a missing hypothesis), re-route instead of stopping: `claim {par[0]}` and `sketch` it again "
+                    f"with a corrected lemma; node [{par[0]}] keeps its other routes and is verified as soon as any route is.")
+    if doubts(run): hand.append("  Earlier agents raised DOUBTS (unverified; see `status`). Check them yourself rather than trusting them.")
     print(f"ASSIGNED by `next`: node [{pick}] {n['name']} — {why}\n  statement: {one(n['type'])}"
           + (f"\n  description: {n['desc']}" if n.get("desc") else "")
+          + ("\nHANDOFF from earlier agents:\n" + "\n".join(hand) if hand else "")
           + "\nWhen you are done, out of checks, or stuck: `release` if you still hold it, then run `next` again.")
 
 PROBE_FORBID = [p for p in FORBID if p not in (r"\bsorry\b", r"\badmit\b")]   # sorry is fine in a probe
@@ -612,8 +739,8 @@ def probe_cmd(aid, path):
         if used >= PROBE_CAP: return print(f"REJECTED: the project's {PROBE_CAP} probes are used up. Use compile checks instead.")
         if a.get("probes_since_check", 0) >= COMMIT_EVERY:
             return print(f"COMMIT FIRST (no probe used): you have run {a['probes_since_check']} probes/goals since your last real check. "
-                         "Submit your best complete attempt now with `prove` or `sketch` (claim a node first if needed). "
-                         "A failed check is fine: it shows the real errors, and then you may probe again.")
+                         "Commit now with `prove`, `sketch`, or `checkpoint` (claim a node first if needed). "
+                         "`checkpoint` accepts a file that still has `sorry` gaps: it compiles it, lists each gap with its goal, and saves it for the next agent.")
         try: code = open(path).read()
         except Exception as e: return print(f"REJECTED (no probe used): cannot read {path}: {e}")
         for pat in PROBE_FORBID:
@@ -655,6 +782,39 @@ def _leansearch(q):
                    + (f"\n    -- {_short(r.get('informal_description', ''), 220)}" if r.get("informal_description") else ""))
     return "\n".join(out) or "(no results)"
 
+def _leanexplore(q):
+    res = _http_json("https://www.leanexplore.com/api/v2/search?" + urllib.parse.urlencode({"q": q, "limit": 5, "packages": "Mathlib"}))
+    out = []
+    for r in res.get("results", [])[:5]:
+        sig = (r.get("source_text") or "").split(":=")[0]
+        out.append(f"- {r.get('name', '?')}  [{r.get('module', '')}]\n    : {_short(sig, 400)}"
+                   + (f"\n    -- {_short(r.get('informalization') or r.get('docstring') or '', 220)}" if (r.get("informalization") or r.get("docstring")) else ""))
+    return "\n".join(out) or "(no results)"
+
+def _theoremsearch(q):
+    res = _http_json("https://api.theoremsearch.com/graph/embedding?" + urllib.parse.urlencode(
+        {"query": q, "formality": "formal", "sources": "Lean Repo", "n_results": 5}))
+    out = []
+    for r in res.get("results", [])[:5]:
+        body = (r.get("body") or "").split(":=")[0]
+        out.append(f"- {r.get('name', '?')}  [{r.get('kind', '')}, {r.get('title', '')}]\n    : {_short(body, 400)}"
+                   + (f"\n    -- {_short(r.get('slogan', ''), 220)}" if r.get("slogan") else ""))
+    return "\n".join(out) or "(no results)"
+
+ENGINE_FN = {"leansearch": _leansearch, "leanexplore": _leanexplore, "theoremsearch": _theoremsearch}
+
+def _libsearch_all(q):
+    """Ask every configured engine; a failing engine is reported but does not sink the others."""
+    parts, ok = [], False
+    for e in LIBSEARCH_ENGINES:
+        fn = ENGINE_FN.get(e)
+        if fn is None: parts.append(f"[{e}] unknown engine (skipped)"); continue
+        try: txt = fn(q); ok = True
+        except Exception as ex: txt = f"(service problem: {_short(ex, 150)})"
+        parts.append(txt if len(LIBSEARCH_ENGINES) == 1 else f"[{e}]\n{txt}")
+    if not ok: raise RuntimeError("; ".join(parts))
+    return "\n".join(parts)
+
 def _loogle(q):
     res = _http_json("https://loogle.lean-lang.org/json?q=" + urllib.parse.quote(q))
     if "error" in res:
@@ -675,13 +835,13 @@ def libsearch_cmd(aid, kind, q):
     with Lock(run):
         d = load(run)
         cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
-        key = f"{kind}|{q}"
+        key = f"{kind}|{q}" if (kind != "libsearch" or LIBSEARCH_ENGINES == ["leansearch"]) else f"{kind}[{','.join(LIBSEARCH_ENGINES)}]|{q}"
         if key in cache:
             return print(cache[key] + f"\n(cached; searches used {d.get('searches_used', 0)}/{SEARCH_CAP})")
         if d.get("searches_used", 0) >= SEARCH_CAP:
             return print(f"REJECTED: the project's {SEARCH_CAP} library searches are used up. Use `probe` with `exact?` or `#check`.")
     try:
-        text = _leansearch(q) if kind == "libsearch" else _loogle(q)
+        text = _libsearch_all(q) if kind == "libsearch" else _loogle(q)
     except Exception as e:
         return print(f"Search service problem, nothing charged: {_short(e, 200)}. Try again later, or use `probe`.")
     if text.startswith("Loogle could not parse"):
@@ -690,7 +850,7 @@ def libsearch_cmd(aid, kind, q):
     with Lock(run):
         d = load(run); d["searches_used"] = d.get("searches_used", 0) + 1
         cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
-        cache[f"{kind}|{q}"] = text; json.dump(cache, open(cpath, "w"), ensure_ascii=False)
+        cache[key] = text; json.dump(cache, open(cpath, "w"), ensure_ascii=False)
         log(run, {"kind": kind, "agent": aid, "text": q, "ok": True, "node": -1, "seq": 0}); save(run, d)
         print(text + f"\n(searches used {d['searches_used']}/{SEARCH_CAP})")
 
@@ -702,7 +862,7 @@ def goals_cmd(aid, path):
         if used >= PROBE_CAP: return print(f"REJECTED: the project's {PROBE_CAP} probes are used up (goals share that budget).")
         if a.get("probes_since_check", 0) >= COMMIT_EVERY:
             return print(f"COMMIT FIRST (nothing used): you have run {a['probes_since_check']} probes/goals since your last real check. "
-                         "Submit your best complete attempt with `prove` or `sketch` first; a failed check is fine.")
+                         "Commit first with `prove`, `sketch`, or `checkpoint` (`checkpoint` accepts `sorry` gaps).")
         try: code = open(path).read()
         except Exception as e: return print(f"REJECTED (nothing used): cannot read {path}: {e}")
         for pat in PROBE_FORBID:
@@ -746,9 +906,15 @@ def release(aid):
 
 def add_lesson(aid, text):
     run = get_agent(aid)
-    text = " ".join(text.split())[:MAX_LESSON_LEN]
+    full = " ".join(text.split()); text = full[:MAX_LESSON_LEN]
     if not text: return print("Empty lesson ignored.")
     with Lock(run):
+        if DOUBT_RE.search(full):   # v7.4.1: test the whole text, not only the stored prefix
+            with open(f"{rd(run)}/doubts.md", "a") as f: f.write(f"- {text}  ({aid})\n")
+            log(run, {"agent": aid, "kind": "doubt", "text": text, "ok": True, "node": -1, "seq": 0})
+            return print("Recorded as a DOUBT (free), not as a Lean lesson: it questions whether a statement can be proved. Other agents see it marked as unverified.\n"
+                         "A sketched lemma can be false: if you are sure, re-route (`claim` its parent and `sketch` a corrected route; the parent keeps its other routes). "
+                         "A goal holds as stated: if your argument says a goal needs an extra hypothesis, one of its steps is wrong, so recheck it. Then keep working: run `next`.")
         les = lessons(run)
         if any(text.lower() in l.lower() for l in les): return print("Lesson already recorded.")
         if len(les) >= MAX_LESSONS: return print("Lessons list is full.")
@@ -783,9 +949,9 @@ def assemble(run):
 def main():
     ap = argparse.ArgumentParser(prog="p2m")
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals"):
+    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals", "checkpoint"):
         p = sp.add_parser(c); p.add_argument("--agent", required=True)
-        if c in ("prove", "sketch", "define", "probe", "goals"): p.add_argument("file")
+        if c in ("prove", "sketch", "define", "probe", "goals", "checkpoint"): p.add_argument("file")
         if c in ("claim", "show"): p.add_argument("node", type=int)
         if c in ("lesson", "search", "libsearch", "loogle"): p.add_argument("text", nargs="+")
     ad = sp.add_parser("admin"); ad.add_argument("op"); ad.add_argument("args", nargs="*")
@@ -822,6 +988,7 @@ def main():
     elif a.cmd == "next": next_cmd(a.agent)
     elif a.cmd == "probe": probe_cmd(a.agent, a.file)
     elif a.cmd == "goals": goals_cmd(a.agent, a.file)
+    elif a.cmd == "checkpoint": checkpoint(a.agent, a.file)
     elif a.cmd in ("libsearch", "loogle"): libsearch_cmd(a.agent, a.cmd, " ".join(a.text))
 
 if __name__ == "__main__":

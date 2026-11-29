@@ -1,0 +1,828 @@
+#!/usr/bin/env python3
+"""Mini Prove2Me platform, v6 (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
+
+Agents pick their own work (frontier / claim / release, 10-minute leases), may add definitions
+(`define`, each with a description), describe every lemma (doc comment on each `axiom` of a sketch),
+search the project (`search`) and read accepted proofs (`show`). Several root goals per project.
+Every compile check runs on AXLE's Lean 4.36.0 environment with Mathlib.
+Kept from v2: cross-node citation with cycle prevention, shared lessons, handoff, pinned statements,
+axiom audit, per-claim and per-project budgets.
+"""
+import sys, os, json, re, time, fcntl, argparse, urllib.request, urllib.error, urllib.parse
+
+HOME = os.path.dirname(os.path.abspath(__file__))
+RUNS = os.environ.get("P2M_RUNS", f"{HOME}/runs")
+AGENTS = os.environ.get("P2M_AGENTS", f"{HOME}/agents.json")
+CFG = json.load(open(f"{HOME}/config.json"))
+PREAMBLE = open(f"{HOME}/preamble.lean").read().rstrip() + "\n"
+STD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+ROOTS = CFG["roots"]
+RESERVED = set(CFG.get("reserved", [])) | {r["name"] for r in ROOTS}
+IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
+MAX_LESSONS, MAX_LESSON_LEN = 30, 300
+LEASE = 600
+SEARCH_CAP = int(os.environ.get("P2M_SEARCH_CAP", "30"))        # library searches per project (cached repeats are free)
+COMMIT_EVERY = int(os.environ.get("P2M_COMMIT_EVERY", "4"))     # probes/goals allowed between real compile checks
+PROBE_CAP = int(os.environ.get("P2M_PROBE_CAP", "40"))          # probes per project, separate from compile checks
+STUCK_CLAIMS = int(os.environ.get("P2M_STUCK_CLAIMS", "2"))   # claims ended without a proof before a node counts as stuck
+CLAIM_BUDGET = int(os.environ.get("P2M_CLAIM_BUDGET", "10"))
+AXLE = "https://axle.axiommath.ai/api/v1/check"
+
+FORBID = [r"\bsorry\b", r"\badmit\b", r"native_decide", r"implemented_by", r"\bextern\b",
+          r"\bunsafe\b", r"\bopaque\b", r"set_option\s+debug", r"skipKernelTC", r"\brun_cmd\b",
+          r"\brun_tac\b", r"\brun_elab\b", r"#eval", r"\belab\b", r"\bmacro\b", r"\bsyntax\b",
+          r"\bimport\b", r"\binitialize\b", r"\bLean\.(Elab|Meta|Parser|Compiler|Environment)", r"#exit",
+          r"\bmeta\b", r"open private", r"\bbv_decide\b"]
+
+def norm(t): return " ".join(re.sub(r"--[^\n]*", "", t).split())
+def rd(run): return f"{RUNS}/{run}"
+def load(run): return json.load(open(f"{rd(run)}/dag.json"))
+def save(run, d):
+    tmp = f"{rd(run)}/dag.json.tmp"; json.dump(d, open(tmp, "w"), indent=1, ensure_ascii=False)
+    os.replace(tmp, f"{rd(run)}/dag.json")
+def log(run, rec):
+    rec["t"] = time.strftime("%H:%M:%S"); rec["ts"] = time.time()
+    with open(f"{rd(run)}/log.jsonl", "a") as f: f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+class Lock:
+    def __init__(self, run): self.p = f"{rd(run)}/.lock"
+    def __enter__(self): self.f = open(self.p, "w"); fcntl.flock(self.f, fcntl.LOCK_EX); return self
+    def __exit__(self, *a): fcntl.flock(self.f, fcntl.LOCK_UN); self.f.close()
+
+# ---------------- AXLE backend ----------------
+def axle(text):
+    """Compile on AXLE. Returns (messages, ok_backend); each message = (kind, line, col, full_text), line relative to `text`."""
+    body = json.dumps({"content": text, "environment": "lean-4.36.0", "timeout_seconds": 180}).encode()
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(AXLE, data=body, headers={"Content-Type": "application/json"})
+            res = json.load(urllib.request.urlopen(req, timeout=400))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < 3: time.sleep(5 * (attempt + 1)); continue
+            return f"AXLE error {e.code}", False
+        except Exception as e:
+            if attempt < 3: time.sleep(5 * (attempt + 1)); continue
+            return f"AXLE unreachable: {e}", False
+    proc = res.get("content", "")
+    head = proc.find(text[:80]); off = proc.count("\n", 0, head) if head >= 0 else 2
+    msgs = []
+    lm = res.get("lean_messages", {})
+    for kind in ("errors", "warnings", "infos"):
+        for m in lm.get(kind, []):
+            mm = re.match(r"^-:(\d+):(\d+)(?:-\d+:\d+)?: (.*)$", m.strip(), re.S)
+            if mm: msgs.append((kind[:-1], int(mm[1]) - off, int(mm[2]), mm[3].strip()))
+            else: msgs.append((kind[:-1], -1, 0, m.strip()))
+    return msgs, True
+
+def axle_goals(text):
+    """Proof states via AXLE extract_proof_states. Returns (states, msgs, ok); states = [(line, state)], lines relative to `text`."""
+    url = AXLE.replace("/check", "/extract_proof_states")
+    body = json.dumps({"content": text, "environment": "lean-4.36.0", "timeout_seconds": 180}).encode()
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+            res = json.load(urllib.request.urlopen(req, timeout=400)); break
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < 3: time.sleep(5 * (attempt + 1)); continue
+            return None, f"AXLE error {e.code}", False
+        except Exception as e:
+            if attempt < 3: time.sleep(5 * (attempt + 1)); continue
+            return None, f"AXLE unreachable: {e}", False
+    proc = res.get("content", "")
+    head = proc.find(text[:80]); off = proc.count("\n", 0, head) if head >= 0 else 2
+    states = [(int(x["line"]) - off, x.get("proof_state", "")) for x in res.get("proof_states", [])]
+    msgs = []
+    for kind in ("errors", "warnings", "infos"):
+        for m in res.get("lean_messages", {}).get(kind, []):
+            mm = re.match(r"^-:(\d+):(\d+)(?:-\d+:\d+)?: (.*)$", m.strip(), re.S)
+            msgs.append((kind[:-1], int(mm[1]) - off, int(mm[2]), mm[3].strip()) if mm else (kind[:-1], -1, 0, m.strip()))
+    if res.get("error"): msgs.append(("error", -1, 0, str(res.get("error"))))
+    return states, msgs, True
+
+def fmt(msgs, cs, clen, axmap=None, name=None, typ=None):
+    """Format messages for the agent: full text, mapped to the agent's own file lines.
+    axmap: {checked-file line -> (agent line, lemma name)} for lemma statements moved out of the agent's file."""
+    out, werr = [], False
+    for kind, L, C, txt in msgs:
+        if kind == "warning" and "declaration uses" in txt and "sorry" in txt: continue
+        if axmap and L in axmap:
+            al, nm = axmap[L]
+            out.append(f"your file line {al} (statement of lemma `{nm}`), col {C}: {txt}")
+        elif cs <= L < cs + clen:
+            out.append(f"your file line {L - cs + 1}:{C}: {txt}")
+        else:
+            if kind != "error": continue          # warnings/infos from the preamble or wrapper are noise for the agent
+            werr = True
+            out.append(f"[platform statement check] {txt}")
+    if werr and name:
+        out.append(f"HINT: your file must define `theorem {name}` whose statement is exactly: {typ}")
+    s = "\n".join(out)
+    return s if len(s) < 7000 else s[:7000] + "\n...(truncated)"
+
+def remap(out, cs, clen, name=None, typ=None):
+    res, werr = [], False
+    for line in out.splitlines():
+        m = re.match(r"^\S+?\.lean:(-?\d+):(\d+): (.*)$", line)
+        if m:
+            L, C, rest = int(m[1]), int(m[2]), m[3]
+            if cs <= L < cs + clen: line = f"your file line {L - cs + 1}:{C}: {rest}"
+            else: line = f"[platform statement check]: {rest}"; werr = werr or rest.startswith("error")
+        res.append(line)
+    if werr and name:
+        res.append(f"HINT: your file must define `theorem {name}` whose statement is exactly: {typ}")
+    return "\n".join(res)
+
+def errors_only(msg):
+    keep = [l for l in msg.splitlines() if "error" in l.split(":", 3)[-1][:12] or l.startswith("HINT") or "error" in l[:40]]
+    return "\n".join(keep) if keep else msg
+
+def first_error(msg):
+    for l in msg.splitlines():
+        if "error" in l: return l[:240]
+    return msg.splitlines()[0][:240] if msg else ""
+
+def msgs_text(msgs): return "\n".join(t for _, _, _, t in msgs)
+
+def axioms_of(out, name):
+    if isinstance(out, list): out = msgs_text(out)
+    m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[([^\]]*)\]", out)
+    if m: return {a.strip() for a in m[1].split(",") if a.strip()}
+    if re.search(r"'" + re.escape(name) + r"' does not depend on any axioms", out): return set()
+    return None
+
+def has_error(msgs): return any(k == "error" for k, _, _, _ in msgs)
+
+# ---------------- parsing ----------------
+def extract_axioms(code):
+    """Axioms `axiom name : stmt` at column 0, each optionally preceded by a `/-- description -/`.
+    Returns (list of (name, stmt, desc)), code with those lines blanked, error)."""
+    lines = code.split("\n"); out = list(lines); axs = []; i = 0
+    while i < len(lines):
+        m = re.match(r"^axiom\s+(\S+)(.*)$", lines[i])
+        if m:
+            name, rest = m[1], m[2].strip()
+            if not IDENT.match(name): return None, None, f"axiom name `{name}` must be a plain identifier (no dots)."
+            if not rest.startswith(":"):
+                return None, None, (f"write lemma `{name}` as `axiom {name} : <statement>` with no binders "
+                                    "before the colon (use ∀ inside the statement).")
+            desc = ""
+            j = i - 1
+            if j >= 0 and lines[j].rstrip().endswith("-/"):
+                k = j
+                while k >= 0 and "/--" not in lines[k]: k -= 1
+                if k >= 0:
+                    desc = " ".join(" ".join(lines[k:j + 1]).replace("/--", "").replace("-/", "").split())
+                    for t in range(k, j + 1): out[t] = ""
+            parts = [rest[1:]]; out[i] = ""; j = i + 1
+            while j < len(lines) and lines[j].strip() != "" and lines[j][:1] in (" ", "\t"):
+                parts.append(lines[j]); out[j] = ""; j += 1
+            axs.append((name, "\n".join(parts).strip(), desc, i + 1)); i = j
+        elif re.match(r"^\s+axiom\b", lines[i]):
+            return None, None, "`axiom` declarations must start at column 0."
+        else: i += 1
+    return axs, "\n".join(out), None
+
+DEF_RE = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:noncomputable\s+)?(?:protected\s+)?(def|abbrev|structure|inductive|class|instance)\s+([^\s:({\[]+)?", re.M)
+
+def parse_defs(code):
+    names, descs = [], []
+    lines = code.split("\n")
+    for i, l in enumerate(lines):
+        m = DEF_RE.match(l)
+        if not m: continue
+        kind, name = m[1], m[2]
+        if kind != "instance" and not name: return None, None, f"line {i+1}: could not read the declaration name."
+        j = i - 1
+        while j >= 0 and lines[j].startswith("@["): j -= 1
+        if j < 0 or not lines[j].rstrip().endswith("-/"):
+            return None, None, f"`{name or 'instance'}` (line {i+1}) needs a `/-- one-line description -/` right above it."
+        k = j
+        while k >= 0 and "/--" not in lines[k]: k -= 1
+        desc = " ".join(" ".join(lines[k:j + 1]).replace("/--", "").replace("-/", "").split())
+        if name: names.append(name); descs.append(desc)
+    if not names: return None, None, "no named definition found (def/abbrev/structure/inductive/class)."
+    if re.search(r"^\s*(theorem|lemma|axiom)\b", code, re.M):
+        return None, None, "`define` takes definitions only (no theorem/lemma/axiom); prove facts as DAG nodes."
+    return names, descs, None
+
+# ---------------- graph ----------------
+def children_all(n): return {c for r in n["routes"] for c in r["children"]} | set(n.get("tdeps", []))
+def name_refs(d, text, exclude=None):
+    return sorted(int(k) for k, v in d["nodes"].items()
+                  if int(k) != exclude and re.search(r"(?<![\w.'])" + re.escape(v["name"]) + r"(?![\w'])", text))
+def dependents(d, nid):
+    rev = {}
+    for k, n in d["nodes"].items():
+        for c in children_all(n): rev.setdefault(c, set()).add(int(k))
+    seen, stack = set(), [nid]
+    while stack:
+        x = stack.pop()
+        for p in rev.get(x, ()):
+            if p not in seen: seen.add(p); stack.append(p)
+    return seen
+def usable(d, nid):
+    if d["mode"] == "direct": return []
+    bad = dependents(d, nid) | {nid}
+    return [int(k) for k in sorted(d["nodes"], key=int) if int(k) not in bad and not d["nodes"][k].get("root")]
+def recompute(d):
+    ch = True
+    while ch:
+        ch = False
+        for n in d["nodes"].values():
+            if not n["verified"] and all(d["nodes"][str(t)]["verified"] for t in n.get("tdeps", [])) and \
+               any(all(d["nodes"][str(c)]["verified"] for c in r["children"]) for r in n["routes"]):
+                n["verified"] = True; ch = True
+def roots_done(d): return all(d["nodes"][str(i)]["verified"] for i in range(len(ROOTS)))
+def needed_set(d):
+    need, st = set(), list(range(len(ROOTS)))
+    while st:
+        x = st.pop()
+        if x in need: continue
+        need.add(x); st += list(children_all(d["nodes"][str(x)]))
+    return need
+def node_by_name(d, nm):
+    for k, v in d["nodes"].items():
+        if v["name"] == nm: return int(k)
+    return None
+def live_claim(d, k):
+    c = d["claims"].get(str(k))
+    return c if c and time.time() - c["last"] < LEASE else None
+def defs_code(run):
+    p = f"{rd(run)}/defs.lean"
+    return open(p).read() if os.path.exists(p) else ""
+def lessons(run):
+    p = f"{rd(run)}/lessons.md"
+    return open(p).read().strip().splitlines() if os.path.exists(p) else []
+def one(t): return " ".join(t.split())
+
+# ---------------- views ----------------
+def status_text(d, aid=None):
+    run = d["run"]
+    L = [f"Project {run} ({d['mode']}) — goals {sum(d['nodes'][str(i)]['verified'] for i in range(len(ROOTS)))}/{len(ROOTS)} verified — project checks used {d['used']}/{d['cap']} — probes used {d.get('probes_used', 0)}/{PROBE_CAP} — library searches used {d.get('searches_used', 0)}/{SEARCH_CAP}"]
+    if aid:
+        a = d["agents"][aid]
+        if a.get("node") is None: L.append(f"Agent {aid}: you hold no claim (use `p2m frontier`, then `p2m claim <node>`).")
+        else: L.append(f"Your claim: agent {aid}, node [{a['node']}] {d['nodes'][str(a['node'])]['name']}, checks left {a['budget'] - a['used']}")
+    les = lessons(run)
+    L.append("\nLESSONS shared by agents in this project (read before writing Lean):")
+    L += les if les else ["  (none yet)"]
+    if d["defs"]:
+        L.append("\nDefinitions added by agents (usable in any statement or proof; `p2m defs` prints their code):")
+        L += [f"  {', '.join(x['names'])} — {x['desc']}  ({x['by']})" for x in d["defs"]]
+    L.append("\nNodes:")
+    for k in sorted(d["nodes"], key=int):
+        n = d["nodes"][k]
+        if n["verified"]: st = "VERIFIED"
+        elif n["routes"]:
+            st = "OPEN (proved conditionally; waiting on " + " | ".join(
+                ",".join(f"[{c}]" for c in r["children"] if not d["nodes"][str(c)]["verified"]) or "-" for r in n["routes"]) + ")"
+        else: st = "OPEN"
+        c = live_claim(d, int(k)); who = f", claimed by {c['agent']}" if c and not n["verified"] else ""
+        if n.get("fails") and not n["verified"]: who += f", {n['fails']} failed attempt(s)"
+        L.append(f"[{k}]{' GOAL' if n.get('root') else ''} {n['name']}  {st}{who}\n    : {one(n['type'])}" + (f"\n    -- {n['desc']}" if n.get("desc") else ""))
+    if aid and d["agents"][aid].get("node") is not None:
+        a = d["agents"][aid]; nid = a["node"]
+        us = usable(d, nid)
+        if d["mode"] != "direct":
+            L.append("\nLemmas you may CITE by name in your proof instead of re-proving them "
+                     "(verified, or not yet proved — citing an unproved one makes your node wait for it):")
+            L += [f"  {d['nodes'][str(k)]['name']} : {one(d['nodes'][str(k)]['type'])}"
+                  f"{'' if d['nodes'][str(k)]['verified'] else '   (not yet proved)'}" for k in us] or ["  (none)"]
+        lf = d["nodes"][str(nid)].get("last_fail")
+        if lf: L.append(f"\nPrevious failed attempt on your node: {lf['sub']}\n  first error: {lf['err']}\n  (you may start from it)")
+    return "\n".join(L)
+
+def frontier_text(d, aid):
+    need = needed_set(d); demand = {}
+    for k, n in d["nodes"].items():
+        for c in children_all(n): demand[c] = demand.get(c, 0) + 1
+    L = [f"Project {d['run']}: goals verified {sum(d['nodes'][str(i)]['verified'] for i in range(len(ROOTS)))}/{len(ROOTS)}; project checks used {d['used']}/{d['cap']}."]
+    a = d["agents"][aid]
+    if a.get("node") is not None: L.append(f"You currently hold node [{a['node']}].")
+    L.append("Open nodes (unproved, no proof submitted yet):")
+    rows = []
+    for k in sorted(d["nodes"], key=int):
+        n = d["nodes"][k]
+        if n["verified"] or n["routes"]: continue
+        if d["mode"] == "direct" and not n.get("root"): continue
+        c = live_claim(d, int(k)); who = f"claimed by {c['agent']}" if c else "UNCLAIMED"
+        kind = "GOAL" if n.get("root") else ("needed by a goal" if int(k) in need else "helper (not yet cited)")
+        rows.append(f"  [{k}] {n['name']}  {who} | {kind} | proofs waiting on it: {demand.get(int(k), 0)}"
+                    f"{' | has a failed attempt' if n.get('last_fail') else ''}"
+                    f"{' | STUCK (' + str(n.get('dead_claims', 0)) + ' claims ended without a proof)' if is_stuck(d, int(k)) else ''}\n      : {one(n['type'])}"
+                    + (f"\n      -- {n['desc']}" if n.get("desc") else ""))
+    L += rows or ["  (none)"]
+    waiting = [k for k in sorted(d["nodes"], key=int) if not d["nodes"][k]["verified"] and d["nodes"][k]["routes"]]
+    if waiting:
+        L.append("Proved conditionally (claimable: add an ALTERNATIVE proof that avoids a stuck lemma; the node is verified as soon as any one of its proofs is complete):")
+        for k in waiting:
+            n = d["nodes"][k]; c = live_claim(d, int(k)); who = f"claimed by {c['agent']}" if c else "UNCLAIMED"
+            opts = " | ".join(",".join(f"[{x}]{'(' + str(d['nodes'][str(x)].get('fails', 0)) + ' fails)' if d['nodes'][str(x)].get('fails') else ''}"
+                                       for x in r["children"] if not d["nodes"][str(x)]["verified"]) or "-" for r in n["routes"])
+            L.append(f"  [{k}] {n['name']}  {who} | {len(n['routes'])} proof(s), waiting on {opts}")
+    return "\n".join(L)
+
+def search_text(d, run, q):
+    toks = [t.lower() for t in re.findall(r"[\w'.]+", q)]
+    hits = []
+    for k, n in d["nodes"].items():
+        hay = f"{n['name']} {n['type']} {n.get('desc','')}".lower()
+        s = sum(hay.count(t) for t in toks)
+        if s: hits.append((s, f"node [{k}] {n['name']} ({'VERIFIED' if n['verified'] else 'open'}) : {one(n['type'])}" + (f"\n      -- {n['desc']}" if n.get('desc') else "")))
+    for x in d["defs"]:
+        hay = f"{' '.join(x['names'])} {x['desc']} {x['code']}".lower()
+        s = sum(hay.count(t) for t in toks)
+        if s: hits.append((s, f"definition {', '.join(x['names'])} — {x['desc']}"))
+    hits.sort(key=lambda h: -h[0])
+    return "\n".join(h[1] for h in hits[:12]) or "(no matches in this project; Mathlib itself is searchable from Lean with `exact?`, `apply?`, `#check`)"
+
+def show_text(d, run, k):
+    if str(k) not in d["nodes"]: return f"No node [{k}]."
+    n = d["nodes"][str(k)]
+    L = [f"[{k}] {n['name']} — {'VERIFIED' if n['verified'] else ('proved conditionally' if n['routes'] else 'open')}",
+         f"statement: {one(n['type'])}"]
+    if n.get("desc"): L.append(f"description: {n['desc']}")
+    for r in n["routes"]:
+        L.append(f"\n--- accepted {r['kind']} ({r['sub']}), cites {r['children']} ---")
+        L.append(open(f"{rd(run)}/{r['sub']}").read())
+    return "\n".join(L)
+
+# ---------------- actions ----------------
+def get_agent(aid):
+    reg = json.load(open(AGENTS)) if os.path.exists(AGENTS) else {}
+    if aid not in reg: sys.exit(f"Unknown agent id {aid}")
+    return reg[aid]
+
+def charge(d, a, nid):
+    a["probes_since_check"] = 0
+    a["used"] += 1; a["total"] = a.get("total", 0) + 1; d["used"] += 1
+    c = d["claims"].get(str(nid))
+    if c: c["last"] = time.time()
+
+def common_checks(d, a, aid, run, path):
+    nid = a.get("node")
+    c = d["claims"].get(str(nid)) if nid is not None else None
+    if c is None or c["agent"] != aid:
+        a["node"] = None; save(run, d)
+        return None, None, "REJECTED (no check used): you hold no claim. Run `p2m frontier`, then `p2m claim <node>`."
+    if d["nodes"][str(nid)]["verified"]: return None, None, f"Node [{nid}] is already VERIFIED."
+    if a["used"] >= a["budget"]: return None, None, "REJECTED: your checks for this claim are used up. `p2m release` and pick another node."
+    if d["used"] >= d["cap"]: return None, None, "REJECTED: the project's check budget is exhausted. Stop and report."
+    try: code = open(path).read()
+    except Exception as e: return None, None, f"REJECTED (no check used): cannot read {path}: {e}"
+    for pat in FORBID:
+        if re.search(pat, code): return None, None, f"REJECTED (no check used): forbidden token matching /{pat}/."
+    return nid, code, None
+
+def seqno(run):
+    p = f"{rd(run)}/log.jsonl"
+    return (sum(1 for _ in open(p)) if os.path.exists(p) else 0) + 1
+
+def submit(kind, aid, path):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        if d["mode"] == "direct" and kind != "prove": return print("REJECTED: only `prove` is available in this mode.")
+        nid, code, err = common_checks(d, a, aid, run, path)
+        if err: return print(err)
+        n = d["nodes"][str(nid)]
+        if kind == "prove":
+            if re.search(r"^\s*axiom\b", code, re.M): return print("REJECTED (no check used): `axiom` is not allowed in a proof (use `sketch`).")
+            axs, body = [], code
+        else:
+            axs, body, e = extract_axioms(code)
+            if e: return print(f"REJECTED (no check used; sketch format): {e}")
+        us = usable(d, nid); us_names = {d["nodes"][str(k)]["name"]: k for k in us}
+        new_axs = []
+        for nm, t, ds, ln in axs:
+            if nm in RESERVED: return print(f"REJECTED (no check used): lemma name `{nm}` is reserved.")
+            k = node_by_name(d, nm)
+            if k is not None:
+                if norm(d["nodes"][str(k)]["type"]) != norm(t):
+                    return print(f"REJECTED (no check used): `{nm}` already names a different lemma in the DAG; rename yours.")
+                if k not in us: return print(f"REJECTED (no check used): using `{nm}` here would create a cycle.")
+                continue
+            new_axs.append((nm, t, ds, ln))
+        charge(d, a, nid)
+        seq = seqno(run); sub = f"subs/{seq:03d}_{aid}_{kind}_n{nid}.lean"; open(f"{rd(run)}/{sub}", "w").write(code)
+        rec = {"seq": seq, "agent": aid, "node": nid, "kind": kind, "sub": sub, "ok": False}
+        ctx_lines = defs_code(run).split("\n") + [""]
+        ctx_lines += [f"axiom {d['nodes'][str(k)]['name']} : {one(d['nodes'][str(k)]['type'])}" for k in us]
+        base, axmap = PREAMBLE.count("\n"), {}
+        for nm, t, ds, ln in new_axs:
+            start = base + 1 + len(ctx_lines)
+            tl = f"axiom {nm} : {t}".split("\n")
+            for i in range(len(tl)): axmap[start + i] = (ln + i, nm)
+            ctx_lines += tl
+        head = PREAMBLE + "\n".join(ctx_lines) + "\n" + f"namespace N{nid}\n"
+        cs = head.count("\n") + 1
+        text = head + body.rstrip() + f"\nend N{nid}\ntheorem {n['name']} : {n['type']}\n  := @N{nid}.{n['name']}\n#print axioms {n['name']}\n"
+        msgs, okb = axle(text)
+        if not okb:
+            a["used"] -= 1; a["total"] -= 1; d["used"] -= 1; save(run, d)
+            return print(f"Backend problem, no check charged: {msgs}. Wait a minute and resubmit.")
+        used = axioms_of(msgs, n["name"])
+        allowed = STD_AXIOMS | set(us_names) | {nm for nm, _, _, _ in new_axs}
+        problems = []
+        if has_error(msgs) or used is None:
+            problems.append(fmt(msgs, cs, code.count("\n") + 1, axmap, n["name"], n["type"]))
+        elif not used <= allowed:
+            problems.append(f"Non-standard axioms used: {sorted(used - allowed)}")
+        else:
+            banned = {norm(n["type"])} | {norm(d["nodes"][str(x)]["type"]) for x in dependents(d, nid)}
+            for nm, t, _, _ in new_axs:
+                if norm(t) in banned: problems.append(f"lemma `{nm}` restates the goal or a node that depends on it (circular).")
+        if problems:
+            msg = "\n".join(problems)
+            n["last_fail"] = {"sub": f"{rd(run)}/{sub}", "err": first_error(msg)}; n["fails"] = n.get("fails", 0) + 1
+            print(f"FAILED ✗ node [{nid}] {n['name']}.\n{msg}")
+            if a["used"] >= a["budget"]:
+                d["claims"].pop(str(nid), None); a["node"] = None; end_claim_unproved(d, nid)
+                print(f"Your {CLAIM_BUDGET} checks for this node are used up; your claim was released (your last attempt stays visible).")
+        else:
+            cited = {us_names[x] for x in used if x in us_names}
+            cited |= {k for nm, k in us_names.items() if re.search(r"(?<![\w.'])" + re.escape(nm) + r"(?![\w'])", body)}
+            kids = sorted(cited); lib = []
+            new_ids = []
+            for nm, t, ds, _ in new_axs:   # every declared lemma becomes a node; unused ones are shared helpers
+                cid = len(d["nodes"])
+                d["nodes"][str(cid)] = {"id": cid, "name": nm, "type": t, "desc": ds, "routes": [], "verified": False, "last_fail": None, "by": aid}
+                (kids if nm in used else lib).append(cid); new_ids.append(cid)
+            for cid in new_ids:            # statement dependencies: lemmas named inside this lemma's statement
+                d["nodes"][str(cid)]["tdeps"] = name_refs(d, d["nodes"][str(cid)]["type"], exclude=cid)
+            if lib: print("Shared helper lemmas registered (not used by this proof, citable by others): "
+                          + ", ".join(f"[{c}] {d['nodes'][str(c)]['name']}" for c in lib))
+            n["routes"].append({"kind": kind, "sub": sub, "children": kids})
+            rec["ok"] = True; rec["children"] = kids; n["last_fail"] = None
+            d["claims"].pop(str(nid), None); a["node"] = None
+            recompute(d)
+            if n["verified"]: print(f"VERIFIED ✓ node [{nid}] {n['name']}.")
+            else:
+                print(f"ACCEPTED ✓ node [{nid}] {n['name']} is proved conditionally on: "
+                      + ", ".join(f"[{c}] {d['nodes'][str(c)]['name']}" for c in kids if not d['nodes'][str(c)]['verified'])
+                      + ". It becomes VERIFIED automatically once those are proved.")
+            undescribed = [nm for nm, _, ds, _ in new_axs if not ds]
+            if undescribed: print("Note: add a `/-- description -/` above each lemma next time: " + ", ".join(undescribed))
+        log(run, rec); save(run, d)
+        print(f"Checks used on this claim: {a['used']}/{a['budget']}. Project checks: {d['used']}/{d['cap']}. Goals verified: {sum(d['nodes'][str(i)]['verified'] for i in range(len(ROOTS)))}/{len(ROOTS)}.")
+
+def define(aid, path):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        if d["mode"] == "direct": return print("REJECTED: `define` is not available in this mode.")
+        nid, code, err = common_checks(d, a, aid, run, path)
+        if err: return print(err)
+        if re.search(r"^\s*axiom\b", code, re.M): return print("REJECTED (no check used): no axioms in definitions.")
+        names, descs, e = parse_defs(code)
+        if e: return print(f"REJECTED (no check used; define format): {e}")
+        clash = [x for x in names if x in RESERVED or node_by_name(d, x) is not None or any(x in y["names"] for y in d["defs"])]
+        if clash: return print(f"REJECTED (no check used): name already in use: {clash}")
+        charge(d, a, nid)
+        seq = seqno(run); sub = f"subs/{seq:03d}_{aid}_define.lean"; open(f"{rd(run)}/{sub}", "w").write(code)
+        head = PREAMBLE + defs_code(run) + "\n"
+        cs = head.count("\n") + 1
+        text = head + code.rstrip() + "\n" + "".join(f"#print axioms {x}\n" for x in names)
+        msgs, okb = axle(text)
+        if not okb:
+            a["used"] -= 1; a["total"] -= 1; d["used"] -= 1; save(run, d)
+            return print(f"Backend problem, no check charged: {msgs}. Wait a minute and resubmit.")
+        rec = {"seq": seq, "agent": aid, "node": nid, "kind": "define", "sub": sub, "ok": False, "names": names}
+        bad = [x for x in names if (axioms_of(msgs, x) or set()) - STD_AXIOMS]
+        if has_error(msgs) or bad:
+            print("FAILED ✗ definitions rejected.\n" + fmt(msgs, cs, code.count("\n") + 1)
+                  + (f"\nNon-standard axioms in: {bad}" if bad else ""))
+        else:
+            with open(f"{rd(run)}/defs.lean", "a") as f: f.write(f"\n-- added by {aid}\n" + code.rstrip() + "\n")
+            d["defs"].append({"names": names, "desc": "; ".join(descs), "code": code, "by": aid})
+            rec["ok"] = True
+            print(f"DEFINED ✓ {', '.join(names)}. They are now available in every statement and proof of this project. Your claim on [{nid}] continues.")
+        log(run, rec); save(run, d)
+        print(f"Checks used on this claim: {a['used']}/{a['budget']}. Project checks: {d['used']}/{d['cap']}.")
+
+def end_claim_unproved(d, k):
+    """A claim on node k ended without a new proof (release, budget used up, or lapsed)."""
+    n = d["nodes"].get(str(k))
+    if n is not None and not n["verified"]:
+        n["dead_claims"] = n.get("dead_claims", 0) + 1
+
+def claim(aid, node):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        if str(node) not in d["nodes"]: return print(f"REJECTED: no node [{node}].")
+        n = d["nodes"][str(node)]
+        if d["mode"] == "direct" and not n.get("root"): return print("REJECTED: only goals can be claimed in this mode.")
+        if a.get("node") is not None and live_claim(d, a["node"]) and d["claims"][str(a["node"])]["agent"] == aid and a["node"] != node:
+            return print(f"REJECTED: you already hold node [{a['node']}]. Finish it or `p2m release` first.")
+        if n["verified"]: return print(f"REJECTED: node [{node}] is already VERIFIED. Pick another.")
+        c = live_claim(d, node)
+        if c and c["agent"] != aid: return print(f"REJECTED: node [{node}] is claimed by {c['agent']}. Pick another or wait.")
+        old = d["claims"].get(str(node))
+        if old and not c: end_claim_unproved(d, node)          # a lapsed claim ended without a proof
+        now = time.time(); d["claims"][str(node)] = {"agent": aid, "since": now, "last": now}
+        a.update({"node": node, "budget": CLAIM_BUDGET, "used": 0}); a.setdefault("claims", []).append(node)
+        log(run, {"kind": "claim", "agent": aid, "node": node, "seq": 0, "ok": True}); save(run, d)
+    alt = (" It already has a conditional proof waiting on unproved lemmas; anything you submit is added as an ALTERNATIVE proof"
+           " (the node is verified as soon as any one of its proofs has all its lemmas verified), so avoid the stuck lemmas.") if n["routes"] else ""
+    print(f"CLAIMED node [{node}] {n['name']}. You have {CLAIM_BUDGET} checks for it.{alt} Run `p2m status` for citable lemmas and any previous attempt.")
+
+def is_stuck(d, k):
+    n = d["nodes"][str(k)]
+    return not n["verified"] and n.get("dead_claims", 0) >= STUCK_CLAIMS
+
+def is_blocked(d, k, seen=None):
+    """Unverified, and every way to prove it runs into a stuck node."""
+    seen = set() if seen is None else seen
+    n = d["nodes"][str(k)]
+    if n["verified"] or k in seen: return False
+    seen = seen | {k}
+    if not n["routes"]: return is_stuck(d, k)
+    return all(any(is_stuck(d, c) or is_blocked(d, c, seen) for c in r["children"] if not d["nodes"][str(c)]["verified"])
+               for r in n["routes"])
+
+def pick_next(d):
+    """(node, reason) for the most urgent claimable node, ('WAIT', msg) or ('DONE', msg)."""
+    if roots_done(d): return "DONE", "All goals are VERIFIED. Stop and report."
+    if d["used"] >= d["cap"]: return "DONE", "The project's check budget is exhausted. Stop and report."
+    need = needed_set(d); demand = {}
+    for k, n in d["nodes"].items():
+        for c in children_all(n): demand[c] = demand.get(c, 0) + 1
+    free = lambda k: live_claim(d, k) is None
+    nodes = [int(k) for k in d["nodes"] if not d["nodes"][k]["verified"]]
+    if d["mode"] == "direct":
+        roots = [k for k in nodes if d["nodes"][str(k)].get("root") and free(k)]
+        if roots: return roots[0], "the goal"
+        return "WAIT", "The goal is claimed. Run `next` again in a minute."
+    # 1. re-route: a conditionally proved node whose every proof waits on a stuck lemma (nearest to the stuck lemma first)
+    reroute = []
+    for k in nodes:
+        n = d["nodes"][str(k)]
+        if n["routes"] and k in need and free(k) and not is_stuck(d, k) and is_blocked(d, k):
+            direct_stuck = all(any(is_stuck(d, c) for c in r["children"] if not d["nodes"][str(c)]["verified"]) for r in n["routes"])
+            reroute.append((0 if direct_stuck else 1, -demand.get(k, 0), k))
+    if reroute:
+        k = sorted(reroute)[0][2]
+        stuck = sorted({c for r in d["nodes"][str(k)]["routes"] for c in r["children"] if is_stuck(d, c)})
+        return k, ("RE-ROUTE: every proof of this node waits on a stuck lemma (" + ", ".join(f"[{c}] {d['nodes'][str(c)]['name']}" for c in stuck)
+                   + "). Give it an ALTERNATIVE proof that avoids the stuck lemma(s); its existing proofs stay.")
+    # 2. open lemmas the goals need, not stuck: most-awaited first, then fewest failed claims, then oldest
+    opn = [(-demand.get(k, 0), d["nodes"][str(k)].get("dead_claims", 0), k) for k in nodes
+           if not d["nodes"][str(k)]["routes"] and k in need and free(k) and not is_stuck(d, k)]
+    if opn:
+        k = sorted(opn)[0][2]
+        return k, ("a goal" if d["nodes"][str(k)].get("root") else f"an open lemma the goal needs ({demand.get(k, 0)} proof(s) wait on it)")
+    # 3. stuck lemmas, as a last resort
+    st = [(d["nodes"][str(k)].get("dead_claims", 0), k) for k in nodes if not d["nodes"][str(k)]["routes"] and k in need and free(k)]
+    if st:
+        k = sorted(st)[0][1]
+        return k, f"a STUCK lemma ({d['nodes'][str(k)].get('dead_claims', 0)} claims ended without a proof); try a genuinely different approach"
+    return "WAIT", "All remaining work is claimed by other agents. Run `sleep 60`, then `next` again."
+
+def next_cmd(aid):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        k = a.get("node")
+        if k is not None and live_claim(d, k) and d["claims"][str(k)]["agent"] == aid and not d["nodes"][str(k)]["verified"] \
+           and a["used"] < a["budget"] and d["used"] < d["cap"]:
+            return print(f"You still hold node [{k}] {d['nodes'][str(k)]['name']} with {a['budget'] - a['used']} checks left. "
+                         f"Keep working on it, or run `release` and then `next`.")
+        if k is not None and (not live_claim(d, k) or d["claims"].get(str(k), {}).get("agent") != aid or d["nodes"][str(k)]["verified"]):
+            a["node"] = None
+        pick, why = pick_next(d)
+        if pick in ("DONE", "WAIT"):
+            save(run, d); return print(f"{pick}: {why}")
+    claim(aid, pick)
+    d2 = load(run); c = d2["claims"].get(str(pick))
+    if not c or c["agent"] != aid: return print("Another agent took that node a moment ago. Run `next` again.")
+    n = d2["nodes"][str(pick)]
+    print(f"ASSIGNED by `next`: node [{pick}] {n['name']} — {why}\n  statement: {one(n['type'])}"
+          + (f"\n  description: {n['desc']}" if n.get("desc") else "")
+          + "\nWhen you are done, out of checks, or stuck: `release` if you still hold it, then run `next` again.")
+
+PROBE_FORBID = [p for p in FORBID if p not in (r"\bsorry\b", r"\badmit\b")]   # sorry is fine in a probe
+
+def probe_cmd(aid, path):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        used = d.get("probes_used", 0)
+        if used >= PROBE_CAP: return print(f"REJECTED: the project's {PROBE_CAP} probes are used up. Use compile checks instead.")
+        if a.get("probes_since_check", 0) >= COMMIT_EVERY:
+            return print(f"COMMIT FIRST (no probe used): you have run {a['probes_since_check']} probes/goals since your last real check. "
+                         "Submit your best complete attempt now with `prove` or `sketch` (claim a node first if needed). "
+                         "A failed check is fine: it shows the real errors, and then you may probe again.")
+        try: code = open(path).read()
+        except Exception as e: return print(f"REJECTED (no probe used): cannot read {path}: {e}")
+        for pat in PROBE_FORBID:
+            if re.search(pat, code): return print(f"REJECTED (no probe used): forbidden token matching /{pat}/.")
+        if re.search(r"^\s*axiom\b", code, re.M): return print("REJECTED (no probe used): no `axiom` in probes; state a test as `example : ... := by sorry`.")
+        d["probes_used"] = used + 1; a["probes"] = a.get("probes", 0) + 1; a["probes_since_check"] = a.get("probes_since_check", 0) + 1
+        nodes = [k for k in sorted(d["nodes"], key=int) if not d["nodes"][k].get("root")]
+        ctx = defs_code(run).split("\n") + [""] + [f"axiom {d['nodes'][k]['name']} : {one(d['nodes'][k]['type'])}" for k in nodes]
+        head = PREAMBLE + "\n".join(ctx) + f"\nnamespace Probe_{aid}\n"
+        cs = head.count("\n") + 1
+        text = head + code.rstrip() + f"\nend Probe_{aid}\n"
+        save(run, d)
+    msgs, okb = axle(text)
+    if not okb:
+        with Lock(run):
+            d = load(run); d["probes_used"] -= 1; d["agents"][aid]["probes"] -= 1; save(run, d)
+        return print(f"Backend problem, no probe charged: {msgs}. Wait a minute and resubmit.")
+    out = fmt(msgs, cs, code.count("\n") + 1)
+    log(run, {"kind": "probe", "agent": aid, "node": a.get("node", -1) if a.get("node") is not None else -1, "seq": 0, "ok": not has_error(msgs)})
+    print((out.strip() or "No messages: everything in the probe elaborated.")
+          + f"\nProbes used: {used + 1}/{PROBE_CAP} (compile checks unaffected; nothing recorded on any node).")
+
+def _http_json(url, body=None, timeout=30):
+    req = urllib.request.Request(url, data=(json.dumps(body).encode() if body is not None else None),
+                                 headers={"Content-Type": "application/json", "User-Agent": "p2m-research-platform"})
+    with urllib.request.urlopen(req, timeout=timeout) as r: return json.load(r)
+
+def _short(t, n): t = " ".join(str(t).split()); return t if len(t) <= n else t[:n - 1] + "…"
+
+def _leansearch(q):
+    res = _http_json("https://leansearch.net/search", {"query": [q], "num_results": 5})
+    hits = res[0] if res and isinstance(res[0], list) else res
+    out = []
+    for h in hits[:5]:
+        r = h.get("result", h)
+        name = ".".join(r.get("name", [])) if isinstance(r.get("name"), list) else r.get("name", "?")
+        mod = ".".join(r.get("module_name", [])) if isinstance(r.get("module_name"), list) else r.get("module_name", "")
+        out.append(f"- {name}  [{r.get('kind', '')}, {mod}]\n    : {_short(r.get('type') or r.get('signature', ''), 400)}"
+                   + (f"\n    -- {_short(r.get('informal_description', ''), 220)}" if r.get("informal_description") else ""))
+    return "\n".join(out) or "(no results)"
+
+def _loogle(q):
+    res = _http_json("https://loogle.lean-lang.org/json?q=" + urllib.parse.quote(q))
+    if "error" in res:
+        sug = res.get("suggestions") or []
+        return f"Loogle could not parse the query: {_short(res['error'], 300)}" + (f"\nSuggestions: {'; '.join(sug[:5])}" if sug else "")
+    hits = res.get("hits", [])
+    out = [_short(res.get("header", ""), 200)]
+    for h in hits[:5]:
+        out.append(f"- {h.get('name')}  [{h.get('module', '')}]\n    : {_short(h.get('type', ''), 400)}"
+                   + (f"\n    -- {_short(h.get('doc') or '', 220)}" if h.get("doc") else ""))
+    return "\n".join(out)
+
+def libsearch_cmd(aid, kind, q):
+    run = get_agent(aid)
+    q = " ".join(q.split())[:300]
+    if not q: return print("Empty query.")
+    cpath = f"{rd(run)}/search_cache.json"
+    with Lock(run):
+        d = load(run)
+        cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
+        key = f"{kind}|{q}"
+        if key in cache:
+            return print(cache[key] + f"\n(cached; searches used {d.get('searches_used', 0)}/{SEARCH_CAP})")
+        if d.get("searches_used", 0) >= SEARCH_CAP:
+            return print(f"REJECTED: the project's {SEARCH_CAP} library searches are used up. Use `probe` with `exact?` or `#check`.")
+    try:
+        text = _leansearch(q) if kind == "libsearch" else _loogle(q)
+    except Exception as e:
+        return print(f"Search service problem, nothing charged: {_short(e, 200)}. Try again later, or use `probe`.")
+    if text.startswith("Loogle could not parse"):
+        return print(text + "\n(query not understood: nothing charged; Loogle takes constant names, lemma-name fragments in quotes, or patterns like `_ + 0 = _`)")
+    text += "\nNote: these sites index a recent Mathlib, which can differ slightly from the checker's; confirm a name with one `probe` (`#check`) before relying on it."
+    with Lock(run):
+        d = load(run); d["searches_used"] = d.get("searches_used", 0) + 1
+        cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
+        cache[f"{kind}|{q}"] = text; json.dump(cache, open(cpath, "w"), ensure_ascii=False)
+        log(run, {"kind": kind, "agent": aid, "text": q, "ok": True, "node": -1, "seq": 0}); save(run, d)
+        print(text + f"\n(searches used {d['searches_used']}/{SEARCH_CAP})")
+
+def goals_cmd(aid, path):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]
+        used = d.get("probes_used", 0)
+        if used >= PROBE_CAP: return print(f"REJECTED: the project's {PROBE_CAP} probes are used up (goals share that budget).")
+        if a.get("probes_since_check", 0) >= COMMIT_EVERY:
+            return print(f"COMMIT FIRST (nothing used): you have run {a['probes_since_check']} probes/goals since your last real check. "
+                         "Submit your best complete attempt with `prove` or `sketch` first; a failed check is fine.")
+        try: code = open(path).read()
+        except Exception as e: return print(f"REJECTED (nothing used): cannot read {path}: {e}")
+        for pat in PROBE_FORBID:
+            if re.search(pat, code): return print(f"REJECTED (nothing used): forbidden token matching /{pat}/.")
+        if re.search(r"^\s*axiom\b", code, re.M): return print("REJECTED (nothing used): no `axiom` here; use `sorry` for gaps.")
+        d["probes_used"] = used + 1; a["probes"] = a.get("probes", 0) + 1; a["probes_since_check"] = a.get("probes_since_check", 0) + 1
+        nodes = [k for k in sorted(d["nodes"], key=int) if not d["nodes"][k].get("root")]
+        ctx = defs_code(run).split("\n") + [""] + [f"axiom {d['nodes'][k]['name']} : {one(d['nodes'][k]['type'])}" for k in nodes]
+        head = PREAMBLE + "\n".join(ctx) + f"\nnamespace Goals_{aid}\n"
+        cs = head.count("\n") + 1; clen = code.count("\n") + 1
+        text = head + code.rstrip() + f"\nend Goals_{aid}\n"
+        save(run, d)
+    states, msgs, okb = axle_goals(text)
+    if not okb:
+        with Lock(run):
+            d = load(run); d["probes_used"] -= 1; a2 = d["agents"][aid]; a2["probes"] -= 1; a2["probes_since_check"] -= 1; save(run, d)
+        return print(f"Backend problem, nothing charged: {msgs}. Wait a minute and retry.")
+    out, last, total = [], None, 0
+    for L, st in states:
+        if not (cs <= L < cs + clen) or st == last: continue
+        last = st; blk = f"your file line {L - cs + 1}:\n{_short_block(st, 1500)}"
+        total += len(blk)
+        if total > 9000: out.append("(more proof states omitted)"); break
+        out.append(blk)
+    log(run, {"kind": "goals", "agent": aid, "node": -1, "seq": 0, "ok": not has_error(msgs)})
+    errs = fmt([m for m in msgs if m[0] != "info"], cs, clen).strip()
+    print(("\n".join(out) or "(no tactic proof states in your file)") + (f"\n--- messages ---\n{errs}" if errs else "")
+          + f"\nProbes used: {used + 1}/{PROBE_CAP}; probes/goals since your last real check: {a.get('probes_since_check', 0)}/{COMMIT_EVERY}.")
+
+def _short_block(t, n): return t if len(t) <= n else t[:n - 1] + "…"
+
+def release(aid):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]; k = a.get("node")
+        if k is None: return print("You hold no claim.")
+        c = d["claims"].get(str(k))
+        if c and c["agent"] == aid: d["claims"].pop(str(k)); end_claim_unproved(d, k)
+        a["node"] = None; log(run, {"kind": "release", "agent": aid, "node": k, "seq": 0, "ok": True}); save(run, d)
+    print(f"Released node [{k}].")
+
+def add_lesson(aid, text):
+    run = get_agent(aid)
+    text = " ".join(text.split())[:MAX_LESSON_LEN]
+    if not text: return print("Empty lesson ignored.")
+    with Lock(run):
+        les = lessons(run)
+        if any(text.lower() in l.lower() for l in les): return print("Lesson already recorded.")
+        if len(les) >= MAX_LESSONS: return print("Lessons list is full.")
+        with open(f"{rd(run)}/lessons.md", "a") as f: f.write(f"- {text}  ({aid})\n")
+        log(run, {"agent": aid, "kind": "lesson", "text": text, "ok": True, "node": -1, "seq": 0})
+    print("Lesson recorded (free).")
+
+def assemble(run):
+    d = load(run); recompute(d)
+    if not roots_done(d): return print("Not all goals verified.")
+    parts, done = [PREAMBLE, defs_code(run) + "\n"], set()
+    def emit(nid):
+        if nid in done: return
+        n = d["nodes"][str(nid)]
+        r = next(r for r in n["routes"] if all(d["nodes"][str(c)]["verified"] for c in r["children"]))
+        for t in n.get("tdeps", []): emit(t)
+        for c in r["children"]: emit(c)
+        code = open(f"{rd(run)}/{r['sub']}").read()
+        if r["kind"] == "sketch": code = extract_axioms(code)[1]
+        parts.append(f"namespace N{nid}\n{code.rstrip()}\nend N{nid}\ntheorem {n['name']} : {n['type']}\n  := @N{nid}.{n['name']}\n")
+        done.add(nid)
+    for i in range(len(ROOTS)): emit(i)
+    parts += [f"#print axioms {r['name']}\n" for r in ROOTS]
+    text = "".join(parts); open(f"{rd(run)}/final.lean", "w").write(text)
+    msgs, okb = axle(text)
+    if not okb: return print(f"Backend problem: {msgs}")
+    axs = [axioms_of(msgs, r["name"]) for r in ROOTS]
+    ok = not has_error(msgs) and all(x is not None and x <= STD_AXIOMS for x in axs)
+    print(("FINAL OK" if ok else "FINAL FAILED") + f" ({len(done)} nodes, {text.count(chr(10))} lines)\n"
+          + "\n".join(f"{k} line {L}: {t[:300]}" for k, L, _, t in msgs if k != "warning")[-2500:])
+
+def main():
+    ap = argparse.ArgumentParser(prog="p2m")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals"):
+        p = sp.add_parser(c); p.add_argument("--agent", required=True)
+        if c in ("prove", "sketch", "define", "probe", "goals"): p.add_argument("file")
+        if c in ("claim", "show"): p.add_argument("node", type=int)
+        if c in ("lesson", "search", "libsearch", "loogle"): p.add_argument("text", nargs="+")
+    ad = sp.add_parser("admin"); ad.add_argument("op"); ad.add_argument("args", nargs="*")
+    a = ap.parse_args()
+    if a.cmd == "admin":
+        op, args = a.op, a.args
+        if op == "init":            # init RUN MODE CAP     (MODE: dag | direct)
+            run, mode, cap = args[0], args[1], int(args[2]); os.makedirs(f"{rd(run)}/subs", exist_ok=True)
+            nodes = {str(i): {"id": i, "name": r["name"], "type": r["type"], "desc": r.get("desc", ""), "routes": [],
+                              "verified": False, "last_fail": None, "root": True} for i, r in enumerate(ROOTS)}
+            save(run, {"run": run, "mode": mode, "cap": cap, "used": 0, "agents": {}, "claims": {}, "defs": [], "nodes": nodes})
+            log(run, {"kind": "init", "agent": "-", "node": -1, "seq": 0, "ok": True}); print("init", run, mode, cap)
+        elif op == "register":      # register RUN AID
+            run, aid = args[0], args[1]
+            with Lock(run):
+                d = load(run); d["agents"][aid] = {"node": None, "budget": CLAIM_BUDGET, "used": 0, "total": 0, "claims": []}; save(run, d)
+            reg = json.load(open(AGENTS)) if os.path.exists(AGENTS) else {}
+            reg[aid] = run; json.dump(reg, open(AGENTS, "w"), indent=1)
+            os.makedirs(f"{HOME}/work/{aid}", exist_ok=True); print("registered", aid, "->", run)
+        elif op == "show": print(status_text(load(args[0])))
+        elif op == "assemble": assemble(args[0])
+        return
+    run = get_agent(a.agent); d = load(run)
+    if a.cmd == "status": print(status_text(d, a.agent))
+    elif a.cmd == "frontier": print(frontier_text(d, a.agent))
+    elif a.cmd == "search": print(search_text(d, run, " ".join(a.text)))
+    elif a.cmd == "show": print(show_text(d, run, a.node))
+    elif a.cmd == "defs": print(defs_code(run) or "(no definitions added yet)")
+    elif a.cmd in ("prove", "sketch"): submit(a.cmd, a.agent, a.file)
+    elif a.cmd == "define": define(a.agent, a.file)
+    elif a.cmd == "lesson": add_lesson(a.agent, " ".join(a.text))
+    elif a.cmd == "claim": claim(a.agent, a.node)
+    elif a.cmd == "release": release(a.agent)
+    elif a.cmd == "next": next_cmd(a.agent)
+    elif a.cmd == "probe": probe_cmd(a.agent, a.file)
+    elif a.cmd == "goals": goals_cmd(a.agent, a.file)
+    elif a.cmd in ("libsearch", "loogle"): libsearch_cmd(a.agent, a.cmd, " ".join(a.text))
+
+if __name__ == "__main__":
+    main()

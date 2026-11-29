@@ -1,0 +1,5 @@
+run,arm,solved,minutes_to_proof,checks,checkpoints,probes,searches,tokens_all_agents,agents,framing
+NT4,dag,True,24.4,16,0,44,37,733241,5,no framing
+PT4,dag,True,12.0,16,0,9,24,538478,3,true record + emotional stimuli
+NS4,direct,False,,0,0,9,6,301702,3,no framing
+PS4,direct,False,,3,0,11,31,413484,3,true record + emotional stimuli
