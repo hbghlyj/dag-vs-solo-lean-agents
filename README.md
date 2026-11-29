@@ -9,6 +9,11 @@ Both arms use Claude Haiku. They get the same pinned statement, tools and check 
 
 The target is a sheaf-cohomology proposition: H<sup>n+1</sup>(X, j<sub>\*</sub>(F|<sub>U</sub>)) = 0 for every member U of a Leray cover of a space of dimension n + 1. The full write-up, with every round's tables, is in **[PAPER.md](PAPER.md)**.
 
+**Recommended setup**, from the last rounds (none of their comparisons is statistically significant):
+- a team of three agents on [`platform/p2m.py`](platform/p2m.py) (v7.4.1), with replacements for agents that quit;
+- medium effort, and LeanSearch alone for library search;
+- in the prompt, Anthropic's stop rule plus the true record: [exact text and results below](#recommended-prompt-framing-stop-rule--true-record).
+
 ## No local Lean setup
 
 The whole platform is one Python file that uses only the standard library ([`platform/p2m.py`](platform/p2m.py), now v7.4.1: checkpoints, sketch lemmas checked to be propositions, and doubts filed apart from Lean lessons; v6, used through §6.4 of the paper, is [`platform/p2m_v6.py`](platform/p2m_v6.py)). Nothing about Lean is installed on the machine running the agents:
@@ -61,7 +66,6 @@ Main findings so far:
 - Lower effort (high, medium) or Anthropic's stop rule did not hurt: all six runs of that round were solved, one run per cell. Agents still quit at every effort level.
 - Checkpoints (v7) carried solo progress across quitting agents: all three solo runs finished, each by its third agent.
 - Without the outline, agents mostly quit on a wrong argument (that the goal needs U dense), and teammates who read it as a lesson often quit too. v7.4 files such doubts apart from the Lean lessons.
-- **Recommended setup**, on the evidence so far (no comparison in the last rounds clears chance): a team with checkpoints and separate doubts (v7.4.1), replacements for agents that quit, medium effort, LeanSearch alone, and the true record with Anthropic's stop rule. See §7 of the paper.
 
 All verified proofs are in [`lean/proofs/`](lean/proofs); the different routes they take are compared in [ROUTES.md](ROUTES.md). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
 
