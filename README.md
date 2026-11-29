@@ -102,4 +102,4 @@ Every Lean file begins with `import Mathlib`. That is the only line AXLE adds, s
 ## Caveats
 
 - **Small samples:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for three framings and fewer for the rest. One model (Haiku), at xhigh effort (inherited from the operator's session) except in the effort round.
-- **Rough token counts:** tokens are roughly each agent's final context size, as reported by the harness.
+- **Token counts are not costs:** they are roughly each agent's final context size, as reported by the harness. They leave out the context re-read on every turn and do not separate output or thinking tokens, so they cannot show what a run, or a change of effort level, really costs.

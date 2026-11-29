@@ -316,7 +316,7 @@ Effort does not change the price per token, only how many tokens are used. The h
 
 - **Small samples and one model:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for E, R and F, 2 for L and 1 for N and P; in the effort round, 1 per cell; all with Claude Haiku, at xhigh effort except in the effort round. Many of the differences reported here are within chance.
 - **A conditional theorem:** the hypotheses stand in for theories Mathlib lacks (§2.3). The statements were drafted by Claude; a statement that drifted from the mathematics would make the proofs worthless.
-- **Rough token counts:** they approximate each agent's final context size, including about 55k of fixed overhead per agent.
+- **Token counts are not costs:** they approximate each agent's final context size, including about 55k of fixed overhead per agent. They leave out the context re-read on every turn and do not separate output or thinking tokens, so they cannot show what a run, or a change of effort level, really costs.
 - **Trust and dependency:** proofs are checked on AXLE's servers, not re-checked locally. An AXLE outage or rate limit stalls every run.
 - **Operator effects:** one unreleased claim delayed a run (v6, HD1). In v6 one agent read other runs' folders, after which every run got an isolated folder.
 - **Stray tool calls:** agents called banned tools in every round, despite instructions: a places search, an artifact reader, a memory listing, a clock, the built-in browser, one-off scheduled reminders, a docs help page and a repository listing. None changed anything, but runs had to be watched, and the desktop app was kept closed so that calls reaching the operator's computer would fail.
