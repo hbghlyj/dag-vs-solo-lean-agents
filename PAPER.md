@@ -146,7 +146,13 @@ One agent at a time proves the goal in a single file, with any helper lemmas it 
 | Human input | Occasional high-level direction | None during runs; statements shown to the author beforehand |
 | Scale | 29,500 theorems used, about 13 million lines, 11 days | One goal; from-scratch proofs of 391 to 662 lines |
 
-### 3.5 No local Lean
+### 3.5 Other related systems
+
+Archon (FrenzyMath) is the closest open system. A plan agent directs prover agents, and a review agent updates the project's status and journal after each round. The lemma DAG is built before proving starts, from a LaTeX blueprint: its LeanDag tool estimates each lemma's effort from the length of its informal proof, including unproved dependencies, and orders the proving queue by that estimate. Optional racing lanes run provers from different model providers on the same files, and a merge agent keeps the best proof of each declaration. A protected-declarations file (`archon-protected.yaml`) freezes statements, much as our pinned statements do. Archon recommends Opus and works on a local Lean project. With it, its authors formalized the resolution of a 2014 question of D. D. Anderson in commutative algebra, about 19,000 lines of Lean in about 80 hours of agent runtime (Ju et al., 2026). Its successor, Archon-Horizon, adds a scheduler backed by a PostgreSQL database, missions organized as a tree with explicit acceptance criteria, agents in rootless containers, and coordination through Zulip and Forgejo, where people can take part directly.
+
+The main differences from this platform: Archon fixes the DAG up front and orders work by estimated effort, while our agents build the DAG as they go and pick their own work; and Archon needs a local Lean installation, while ours needs none.
+
+### 3.6 No local Lean
 
 Every compile check, probe and proof-state query is an HTTPS request to AXLE's Lean 4.36.0 environment with Mathlib preloaded. Mathlib search goes to LeanSearch and Loogle. The platform itself uses only Python's standard library. Nothing about Lean is installed where the agents run, and all runs here ran in a sandbox where installing Lean was not possible. A warm check took 0.5 to 0.7 s in testing.
 
@@ -306,6 +312,7 @@ Per-run and per-agent numbers are in [`results/`](results) (`framing_wave1.csv` 
 - A checkpoint command that records partial proofs with their exact open gaps, so the next agent starts from them.
 - The same protocol with other models.
 - Lessons that carry over between projects.
+- Two of Archon's ideas: a DAG built from a blueprint before proving starts, and racing lanes of different models on the same lemma.
 - Discharging hypotheses: proving the Čech-to-derived comparison for open covers, then the H¹ half of the proposition.
 
 ## 10. Artifacts
@@ -322,6 +329,8 @@ This repository contains:
 - Anthropic. Formalizing Fermat's Last Theorem. https://www.anthropic.com/research/formalizing-fermats-last-theorem
 - Prove2Me workspace. https://github.com/prove2me/prove2me_workspace
 - AXLE, the Axiom Lean Engine. https://axle.axiommath.ai ([`verify_proof` docs](https://axle.axiommath.ai/v1/docs/tools/verify_proof/))
+- Ju, H., Gao, G., Jiang, J., Wu, B. et al. (2026). Automated Conjecture Resolution with Formal Verification. https://arxiv.org/abs/2604.03789
+- Archon. https://github.com/frenzymath/Archon; Archon-Horizon. https://github.com/frenzymath/Archon-Horizon
 - Li, C. et al. (2023). Large Language Models Understand and Can Be Enhanced by Emotional Stimuli (EmotionPrompt). https://arxiv.org/abs/2307.11760
 - LeanSearch. https://leansearch.net
 - Loogle. https://loogle.lean-lang.org
