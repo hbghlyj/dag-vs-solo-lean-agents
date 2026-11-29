@@ -87,6 +87,8 @@ theorem top_cohomology_pushRestrict_eq_zero
     Subsingleton (Sheaf.H (pushRestrict F (𝔘 ω)) (n + 1))
 ```
 
+The cover hypothesis `hcov` (the union of the 𝔘 i is all of X; Lean reads `⨆ i, 𝔘 i = ⊤` as `(⨆ i, 𝔘 i) = ⊤`) is not used by any proof. Everything a cover is needed for in the mathematics is already assumed by `hLeray`, so the argument works for any family of opens; we keep `hcov` so that the statement says what the proposition says.
+
 The three self-contained steps of the proof also serve as pilot goals ([`lean/Pilot.lean`](lean/Pilot.lean)):
 
 - **(a)** A family of opens containing the whole space has a Čech complex exact in positive degrees (the contracting homotopy). This needs only a presheaf.
