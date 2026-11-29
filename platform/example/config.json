@@ -1,0 +1,10 @@
+{
+ "roots": [
+  {
+   "name": "gauss_sum",
+   "type": "∀ n : ℕ, 2 * ∑ i ∈ Finset.range (n + 1), i = n * (n + 1)",
+   "desc": "Twice the sum 0 + 1 + ... + n equals n(n+1)."
+  }
+ ],
+ "reserved": []
+}
