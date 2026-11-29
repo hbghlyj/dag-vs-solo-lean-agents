@@ -2,12 +2,12 @@ agent,run,role,tokens,tool_uses,duration_ms,reported
 HD3a,HD3,direct,94133,14,103459,goal open; checks=0 probes=1 searches=9 (quit early; stray mcp claude-artifacts guide call; replaced by HD3b)
 HG3y,HG3,dag,104570,10,205352,goal open; checks=0 probes=3 (quit early; replaced by HG3w)
 HG2y,HG2,dag,106712,14,210189,goal conditional; sketch accepted; checks=1 (quit early; replaced by HG2w)
-HD1a,HD1,direct,113824,16,235492,goal open; checks=0 probes=4 (hit commit rule, quit; replaced by HD1b)
+HD1a,HD1,direct,113824,16,235492,"goal open; checks=0 probes=4 (hit commit rule, quit; replaced by HD1b)"
 HD2a,HD2,direct,193657,33,558321,goal open; checks=2 probes=4 searches=10 (one gap left; quit early; replaced by HD2b)
 HG2w,HG2,dag,135376,19,369001,goal=1/1 (project) nodes_by_agent=1 checks=1 (replacement)
 HG2z,HG2,dag,162236,27,591919,goal=1/1 (project) nodes_by_agent=1 checks=1
 HG2x,HG2,dag,126295,13,600172,goal=1/1 (project) nodes_by_agent=1 checks=1
-HG1x,HG1,dag,220370,35,720574,goal=1/1 nodes_by_agent=1 checks=7; read other runs' work dirs (HG2y HG3y HD2a), says unused
+HG1x,HG1,dag,220370,35,720574,"goal=1/1 nodes_by_agent=1 checks=7; read other runs' work dirs (HG2y HG3y HD2a), says unused"
 HG1z,HG1,dag,67481,8,750977,goal=1/1 (project) checks=0 (waited)
 HG1y,HG1,dag,68485,9,750987,goal=1/1 (project) checks=0 (waited)
 HD3b,HD3,direct,225560,20,678361,goals=1/1 checks=2 (replacement)
