@@ -65,6 +65,27 @@ Main findings so far:
 
 All verified proofs are in [`lean/proofs/`](lean/proofs); the different routes they take are compared in [ROUTES.md](ROUTES.md). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
 
+## Recommended prompt framing: stop rule + true record
+
+The last framing round (paper §6.9) tested five framings on the harder goal, two team runs each. The one that did best puts two short paragraphs into the agent prompt, after the platform rules and just before the budget line:
+
+> Keep working until everything the user asked for is done, and only stop to ask when you can't go on without the user or before a risky step. When the work the user asked for is done and checked, stop and report.
+>
+> RECORD: agents on this platform have proved this goal from scratch before, when the prompt included the author's proof outline. This prompt gives no outline, so finding the argument is part of the task.
+
+- **The stop rule** (first paragraph) is the one Anthropic's prompting guide for Haiku 5.5 suggests for long agent prompts.
+- **The true record** (second paragraph) states what earlier runs actually achieved. For another target, replace it with that target's real record, or leave it out if there is none. Don't invent one: an invented record did no better than the true one (paper §6.3).
+
+| Framing | Runs proved | Proved by the first three agents | First agents that quit before any check |
+| --- | --- | --- | --- |
+| **Stop rule + true record** | **2 of 2 (26, 31 min)** | **2 of 2** | **2 of 6** |
+| True record + encouragement | 2 of 2 | 2 of 2 | 3 of 6 |
+| Stop rule + true record + encouragement | 2 of 2 | 1 of 2 | 3 of 6 |
+| No framing | 1 of 2 | 1 of 2 | 3 of 6 |
+| True record alone | 1 of 2 | 0 of 2 | 3 of 6 |
+
+With two runs per framing, none of these gaps is statistically significant. We recommend this framing because it did best, costs nothing, says nothing false, and the xhigh stop-rule team was also the cheapest in the effort round. [`platform/tournament/setup.py`](platform/tournament/setup.py) builds the prompts for every framing (`N`, `R`, `RS`, `RE`, `RSE`; this one is `RS`).
+
 ## How this compares with similar projects
 
 | Project | What it is | Lean setup on your machine | Agent design |
@@ -117,5 +138,5 @@ Every Lean file begins with `import Mathlib`. That is the only line AXLE adds, s
 
 ## Caveats
 
-- **Small samples:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for three framings and fewer for the rest. One model (Haiku), at xhigh effort (inherited from the operator's session) except in the effort round.
+- **Small samples:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for three framings and fewer for the rest; in the last two rounds, 1 run per platform setup and 2 per framing. One model (Haiku), at xhigh effort (inherited from the operator's session) except in the effort round and one platform-round run.
 - **Token counts are not costs:** they are roughly each agent's final context size, as reported by the harness. They leave out the context re-read on every turn and do not separate output or thinking tokens, so they cannot show what a run, or a change of effort level, really costs.
