@@ -420,6 +420,5 @@ The largest risk flipped: the earlier targets were too easy for direct chat, and
 - **Bad definitions.** A definition cannot weaken a pinned goal stated in Mathlib's own terms, but a poor one can waste the whole budget on unusable lemmas.
 - **One external dependency.** Every check goes through AXLE; an outage or its limit of 10 active requests for anonymous users stalls all runs.
 - **Stray tool calls.** Agents called connectors in every round despite instructions, including reading the linked computer and past chats; the desktop app must be disconnected during runs.
-- **What the result can show.** Haiku is not FLT's model, so the runs test the design, not the FLT system.
 
 Open: which scope (see Target); the agent count per run (3 or 5); whether lessons carry over from earlier projects.
