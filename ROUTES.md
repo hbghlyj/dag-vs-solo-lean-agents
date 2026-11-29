@@ -8,7 +8,7 @@ Every verified proof follows the same three-step outline ([PAPER.md](PAPER.md), 
 Within that outline, the agents found genuinely different ways to do the hard steps. This file collects them. Every attribution below was checked against the proof files in [`lean/proofs/`](lean/proofs).
 
 Proof names:
-- **From scratch** (framing experiment, no lemmas given): ES2, ET1, FS1, FT1, FT2, LT2, RS2, RT1, RT2, in [`from-scratch/`](lean/proofs/from-scratch).
+- **From scratch** (framing experiment, no lemmas given): ES2, ET1, ET2, FS1, FT1, FT2, LT2, RS2, RT1, RT2, in [`from-scratch/`](lean/proofs/from-scratch).
 - **v3–v6** (the three pilot lemmas given): FD1–FG3 and HD2–HG3, in [`v3/`](lean/proofs/v3) and [`v6/`](lean/proofs/v6).
 - **Pilot** (the three core lemmas as separate goals): QG1, in [`pilot/QG1.lean`](lean/proofs/pilot/QG1.lean).
 
@@ -20,7 +20,7 @@ Proof names:
 
 - **(L1) At x ∈ U, η is onto on stalks.** A germ of j\_\*(𝓕|U) at x comes from a section of 𝓕 over V ∩ U. On W = V ∩ U the map η is an isomorphism, so the germ comes from 𝓕. The Lean names are `exists_germ_eq`, `germ_res_apply` and `stalkFunctor_map_germ_apply`.
 - **(L2) Off the closure of U, j\_\*(𝓕|U) has zero stalks.** For V disjoint from U, j\_\*(𝓕|U)(V) = 𝓕(∅) = 0. Agents found three Mathlib facts for 𝓕(∅) = 0:
-  - `TopCat.Sheaf.isTerminalOfEqEmpty`: ES2, FS1, FT1, FT2, LT2, RS2, RT2.
+  - `TopCat.Sheaf.isTerminalOfEqEmpty`: ES2, ET2, FS1, FT1, FT2, LT2, RS2, RT2.
   - `Sheaf.isTerminalOfEmpty`: RT1, FD1, FD3, FG1, FG3, and the pilot.
   - `Sheaf.isTerminalOfBotCover`: ET1.
 - **(L3) Points off ∂U are covered by these two cases.** Such a point lies in U or outside the closure of U, which is the interior of X ∖ U. Proofs use `IsOpen.frontier_eq` and `interior_compl`.
@@ -29,18 +29,17 @@ Proof names:
 
 The stalk functor is a left adjoint, so it preserves cokernels (`Limits.PreservesCokernel.iso`). By (L1) and (L2), η is onto on stalks. So the stalk of the cokernel is the cokernel of an epimorphism, which is zero.
 
-This is the closest to the informal proof, but it works only for the **presheaf** cokernel. That was the form of pilot goal (c). Used by: the pilot, QG1 (`PilotC`).
+This is the closest to the informal proof, but it works only for the **presheaf** cokernel. That was the form of pilot goal (c). Used by: the pilot, QG1 (`PilotC`), and ET2 as one half of Route 2.
 
-### Route 2: through sheafification (v3–v6, building on the pilot lemma)
+### Route 2: through sheafification (v3–v6 building on the pilot lemma, and ET2 from scratch)
 
 The sheaf cokernel is the sheafification of the presheaf cokernel. The map `toSheafify` is an isomorphism on stalks (`TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso`), and then Route 1 finishes. Agents built the identification in two ways:
 
 - **Sheafification preserves cokernels.** It is a left adjoint, so `PreservesCokernel.iso` applies, combined with `sheafificationNatIso`. Used by: v6 HD2, HD3, HG3.
 - **Build the sheaf cokernel by hand.** Give the sheafified presheaf cokernel a cokernel cofork, using `sheafifyLift` and its uniqueness. Used by: v3 FD2, FG1, FG2; v6 HG2.
+- **Use Mathlib's colimit cocone for sheafification.** `Sheaf.isColimitSheafifyCocone` identifies the sheaf cokernel with the sheafified cocone, and then the stalk functor preserves the colimit. Used by: ET2, the only from-scratch proof on this route. Its team split the step into a Route 1 lemma (`stalk_cokernel_presheaf`) and this bridge (`stalk_sheaf_cokernel`).
 
-No from-scratch proof used this route.
-
-### Route 3: an epimorphism of sheaves is onto on stalks (every from-scratch proof)
+### Route 3: an epimorphism of sheaves is onto on stalks (every from-scratch proof except ET2)
 
 This route never computes the cokernel's stalk:
 1. The sheaf cokernel's projection π is an epimorphism of sheaves, hence locally surjective (`Sheaf.isLocallySurjective_iff_epi'`), hence onto on each stalk.
@@ -48,7 +47,7 @@ This route never computes the cokernel's stalk:
 3. At x ∈ U, g = η(f) by (L1). Outside the closure of U, g = 0 by (L2).
 4. π ∘ η = 0, so the germ is zero.
 
-This avoids the lemma Mathlib lacks for sheaves of abelian groups: that the stalks of a sheafification agree with the presheaf's. Mathlib has that lemma only for sheaves of types. Agents got from local surjectivity to stalks in two ways:
+This avoids identifying the sheaf cokernel with the sheafified presheaf cokernel, which Mathlib does not state directly; Route 2 has to assemble that identification from several pieces. Agents got from local surjectivity to stalks in two ways:
 
 - **With a Mathlib lemma:** `TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks`, or `isLocallySurjective_iff`. Used by: ES2, ET1, FS1, LT2, RS2, RT1, RT2; v6 HG1.
 - **By hand:** `Presheaf.IsLocallySurjective.imageSieve_mem` with `Opens.mem_grothendieckTopology` finds a smaller open where the germ lifts. Used by: FT1, FT2; v3 FD1, FD3.
@@ -105,6 +104,7 @@ Each team chose its own lemma DAG. Node names are as the agents gave them.
 | FT2 | `ft2x_ext_surj`, `ft2x_stalk_cokernel`, `ft2x_interior_frontier`, `ft2x_cech_unit`, then `ft2w_epi_stalk`, `ft2w_unit_stalk`, `ft2w_push_stalk` |
 | FT1 | `eta_factor` (η's image factorization as its own node), `eta_comp_const`, `cech_eta_homotopy`, `eta_ker_exact`, `eta_stalk_push_zero`, `eta_stalk_surj`, `eta_stalk_cokernel_zero`, `eta_mem_or_interior` |
 | RT2 | `ext_surj_of_vanish`, `coker_unit_stalk_zero`, `cech_unit_coboundary`, `cech_unit_cocycle`, `epi_stalk_surj`, `unit_stalk_surj`, `pushRestrict_stalk_sub`, `epi_locally_surjective`, `loc_surj_stalk_surj` |
+| ET2 | `absSurj`, `frontier_facts`, `stalkCoker`, `stalk_cokernel_presheaf`, `stalk_sheaf_cokernel`, `epi_stalk_unit`, `push_stalk_zero`, `stalkCoker_cokernel_stalk_isZero`, `stalkCoker_unit_stalk_epi`, `stepB`, `cech_unit_comm`, `cech_homotopy` |
 | RT1 | `stepA`, `stepA_alg`, `stepA_short1`, `stepA_int_frontier`, `stepA_cok_stalk`, `stepA_epi_stalk`, `stepA_eta_stalk`, `stepA_G_stalk`, `stepB_zero`, `stepB_cobdry`, `cechD_sq` |
 
-The shallowest split was LT2's, with 5 lemmas; the deepest was RT1's, with 11. Each team first stated the stalk lemma as one node, and every team except LT2 later split it into the facts (L1), (L2) and the Route 3 bridge. RT2 went furthest: its two Mathlib bridges, epi → locally surjective and locally surjective → onto on stalks, became nodes of their own. Each was a one-line proof once the right lemma name was found.
+The shallowest split was LT2's, with 5 lemmas; the deepest were ET2's, with 12, and RT1's, with 11. Each team first stated the stalk lemma as one node, and every team except LT2 later split it into the facts (L1), (L2) and a bridge to the sheaf cokernel: Route 3 everywhere except ET2, which used Route 2. RT2 went furthest: its two Mathlib bridges, epi → locally surjective and locally surjective → onto on stalks, became nodes of their own. Each was a one-line proof once the right lemma name was found.

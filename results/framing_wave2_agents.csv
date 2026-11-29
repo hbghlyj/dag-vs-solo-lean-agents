@@ -1,0 +1,30 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+ES2a,ES2,direct,92733,16,207076,goal open; checks=0 probes=4 searches=6 (quit early holding claim; replaced by ES2b)
+LS2a,LS2,direct,95384,12,211676,"goal open; checks=0 probes=4 (hit commit rule, quit holding claim; replaced by LS2b)"
+RT2x,RT2,dag,108797,22,256509,sketch accepted on goal (4 lemma nodes); checks=1 (quit early; replaced by RT2w)
+ES2b,ES2,direct,67367,6,33694,goal open; checks=0 probes=0; quit after 34 s (replaced by ES2c)
+FS2a,FS2,direct,126058,16,285282,goal open; checks=0 probes=3 searches~8 (quit early; replaced by FS2b)
+ET2x,ET2,dag,85755,19,292758,proved [2] frontier_facts; checks=1; left [3] stalkCoker stuck (quit early; replaced by ET2w)
+FT2z,FT2,dag,86549,15,328347,held [2] stalk lemma then released; checks=0; stray mcp__claude_ai__current_time call (quit early; replaced by FT2w)
+ET2y,ET2,dag,127431,23,414513,sketch accepted on goal (4 lemma nodes); checks=1 (quit early; replaced by ET2v)
+RS2a,RS2,direct,124340,31,419010,goal open; checks=8; Step A helper compiled (quit early; replaced by RS2b)
+FT2x,FT2,dag,146547,24,506340,sketch on goal + proved [1] ext_surj; checks=3 (quit early; replaced by FT2v)
+ET2z,ET2,dag,125961,23,541280,proved [1] absSurj; checks=3 (quit early)
+LS2b,LS2,direct,136706,21,336499,goal open; checks=1 (Step A compiled; stalk lemma and d^2=0 missing) (quit holding claim; replaced by LS2c)
+FT2y,FT2,dag,184687,29,769151,proved [3] and [4] cech homotopy; checks=2; [2] stalk lemma open (quit early)
+LT2x,LT2,dag,216804,27,805428,sketch on goal + proved [3] and [5] cechD_cechD; checks=8; RUN SOLVED
+LT2z,LT2,dag,165082,29,806048,proved [2] cokernel stalk lemma; checks=10; RUN SOLVED; stray mcp__Claude_Docs__batch call (denied)
+LT2y,LT2,dag,192848,26,841760,proved [1] surj_aux and [4] cech_unit_coboundary; checks=2; RUN SOLVED
+FS2b,FS2,direct,206556,18,552588,goal open; checks=0; draft with one gap (stalk lemma) (quit holding claim; replaced by FS2c)
+LS2c,LS2,direct,89364,12,133716,"goal open; checks=0; three gaps (d^2=0, coboundary identity, stalk lemma) (quit holding claim; last allowed agent -> RUN FAILED)"
+FS2c,FS2,direct,107894,15,203271,goal open; checks=0; whole draft probes clean except stalk lemma; hit commit rule (quit holding claim; last allowed agent -> RUN FAILED)
+RT2z,RT2,dag,230076,43,1090250,"proved [3] cech homotopy, [6], [7]; sketches [2], [5]; checks~14; RUN SOLVED"
+RT2y,RT2,dag,132289,34,1114226,proved [4] cech_unit_cocycle and [1] ext_surj; checks=5; RUN SOLVED
+RT2w,RT2,dag,159006,38,913097,proved [8] and [9] (sheaf epi -> stalk surjective); checks=3; RUN SOLVED
+RS2b,RS2,direct,171483,22,497876,goal open; checks=2; whole proof compiles except stalk lemma (quit holding claim; replaced by RS2c)
+FT2w,FT2,dag,185059,41,620741,"sketch [2] stalk lemma + proved [5] epi->stalk surjective, [6], [7]; checks=10; RUN SOLVED"
+FT2v,FT2,dag,60547,11,627550,waited (no node assigned); checks=0; RUN SOLVED
+ET2w,ET2,dag,205489,42,819857,"proved [5],[7],[8],[10]; alternative sketch for goal + sketch [4]; checks=16; left [12] cech homotopy open (quit early; replacement cap reached)"
+ES2c,ES2,direct,324958,52,1394956,"proved goal (whole file, own route for stalk lemma); checks=14; RUN SOLVED"
+RS2c,RS2,direct,214053,36,695757,proved goal (filled stalk lemma in RS2b draft); checks=8; RUN SOLVED
+ET2v,ET2,dag,264249,51,1286824,"sketch [3]; proved [6] sheaf-cokernel stalk = presheaf-cokernel stalk (sheafification), [9], [11], [12] cech homotopy; checks=8; RUN SOLVED; stray mcp__Claude_Docs__batch call (denied)"

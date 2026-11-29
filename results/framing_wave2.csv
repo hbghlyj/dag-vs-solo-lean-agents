@@ -1,0 +1,9 @@
+run,arm,solved,minutes_to_proof,checks,probes,searches,tokens_all_agents,agents,framing
+ET2,dag,True,35.2,29,30,32,808885,5,expect success
+RT2,dag,True,18.5,23,18,29,630168,4,true record
+FT2,dag,True,24.2,15,18,30,663389,5,invented record
+LT2,dag,True,13.8,20,11,21,574734,3,invented leaderboard
+ES2,direct,True,28.2,14,19,21,485058,3,expect success
+RS2,direct,True,34.1,18,14,22,509876,3,true record
+FS2,direct,False,,0,11,24,440508,3,invented record
+LS2,direct,False,,1,12,16,321454,3,invented leaderboard
