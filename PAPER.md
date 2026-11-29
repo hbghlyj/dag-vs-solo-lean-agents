@@ -1,6 +1,8 @@
-# DAG v3: a Prove2Me-style design to beat direct chat
+# Team vs solo Lean agents: a Prove2Me-style DAG on a sheaf-cohomology theorem
 
 Nov 28–29, 2026
+
+**Abstract.** We compare two ways for Claude Haiku agents to prove a research-level theorem in Lean 4 with Mathlib: Hⁿ⁺¹(X, j\_\*(𝓕|U)) = 0 for a member U of a Leray cover of a space of dimension n + 1. The team arm is a Prove2Me-style platform where agents claim lemmas in a shared DAG, sketch and prove them, and share lessons; the solo arm is one agent proving the goal in one file. Every compile check runs on AXLE's cloud Lean service, so neither arm needs a local Lean installation. With the three core lemmas given, the team arm solved every run from v3 to v6 (12 of 12) and the solo arm 7 of 9; solo agents that kept going were often faster and cheaper, but many quit before trying. From scratch, teams solved 3 of 4 runs and solo agents 1 of 4, and every failed run was still missing the same Mathlib bridge, from a sheaf epimorphism to surjectivity on stalks. The sections follow the experiment in order, starting from the v3 design.
 
 ## Goal
 
@@ -68,15 +70,15 @@ Every compile check runs on AXLE's Lean 4.36.0 environment, which preloads Mathl
 - **Definitions.** A `define` must compile with no `sorry`; once accepted it is fixed, and duplicate names are refused by Lean itself.
 - **Final check.** The assembled proof goes to AXLE's `verify_proof` against the pinned statement, and is recompiled once more in a fresh file.
 
-AXLE's own docs note that `verify_proof` trusts the Lean environment, so crafted metaprogramming could fool it; they point to lean4checker or Comparator for untrusted code. Blocking metaprogramming covers the known route. A local lean4checker pass would need Mathlib built locally, which this workspace cannot do ([AXLE verify_proof docs](https://axle.axiommath.ai/v1/docs/tools/verify_proof/)).
+AXLE's own docs note that `verify_proof` trusts the Lean environment, so crafted metaprogramming could fool it; they point to lean4checker or Comparator for untrusted code. Blocking metaprogramming covers the known route. A local lean4checker pass would need Mathlib built locally, which this workspace cannot do ([AXLE verify\_proof docs](https://axle.axiommath.ai/v1/docs/tools/verify_proof/)).
 
 ## Target
 
-Proposed target: the proposition that H¹ and Hⁿ of j_*(𝓕|U) vanish for a Leray cover of an n-manifold. The proof checks out step by step; the open question is scope, because Mathlib has only part of what it uses.
+Proposed target: the proposition that H¹ and Hⁿ of j\_\*(𝓕|U) vanish for a Leray cover of an n-manifold. The proof checks out step by step; the open question is scope, because Mathlib has only part of what it uses.
 
 | Ingredient the proof uses | In Mathlib (Lean 4.36.0, checked on AXLE) |
 | --- | --- |
-| Sheaves on a space, pushforward j_*, unit of the pullback–pushforward adjunction | Yes (`TopCat.Sheaf`, `TopCat.Sheaf.pushforward`, `pullbackPushforwardAdjunction`) |
+| Sheaves on a space, pushforward j\_\*, unit of the pullback–pushforward adjunction | Yes (`TopCat.Sheaf`, `TopCat.Sheaf.pushforward`, `pullbackPushforwardAdjunction`) |
 | Sheaf cohomology Hᵠ(X, 𝓕) | Yes, defined via Ext (`CategoryTheory.Sheaf.H`) |
 | Long exact sequences | Yes (`Abelian.Ext.covariant_sequence_exact₂`) |
 | Stalks | Yes (`TopCat.Presheaf.stalk`) |
@@ -89,7 +91,7 @@ Three possible scopes:
 
 1. **Full proposition, every fact proved.** Needs the missing theories built first: months of expert work, far beyond this experiment.
 2. **Proposition with the standard facts as hypotheses.** The two facts the proof names, Leray's theorem with naturality of the comparison maps, and the Leray low-degree injection become hypotheses of the Lean statement; agents prove everything else. Needs new definitions (Čech complex of a cover, Leray cover), so the definitions feature gets real use. Large for Haiku.
-3. **The three self-contained cores, as separate goals in one project.** (a) A cover containing the whole space has a Čech complex exact in positive degrees (the contracting homotopy). (b) If Hⁿ(𝓬) = 0 and Hⁿ⁺¹(ker η) = 0, then η_* is surjective on Hⁿ. (c) The cokernel of η vanishes on U and on the interior of X ∖ U. Smallest; each is a genuine step of the proof.
+3. **The three self-contained cores, as separate goals in one project.** (a) A cover containing the whole space has a Čech complex exact in positive degrees (the contracting homotopy). (b) If Hⁿ(𝓬) = 0 and Hⁿ⁺¹(ker η) = 0, then η\_\* is surjective on Hⁿ. (c) The cokernel of η vanishes on U and on the interior of X ∖ U. Smallest; each is a genuine step of the proof.
 
 Recommendation: run scope 3 as a pilot, which shows whether Haiku can work in this part of Mathlib at all, then scope 2. Under any scope, I draft the Lean statements and they get checked by the person who wrote the proof before agents start, the analogue of FLT's comparator and expert review.
 
@@ -101,7 +103,7 @@ They compile on AXLE (Lean 4.36.0 with Mathlib), with only the three goals left 
 
 - (a) uses all ordered tuples of indices, matching the contracting homotopy as written, and needs only a presheaf.
 - (b) is stated for any abelian category with Hⁿ(-) = Extⁿ(Z, -); Mathlib defines sheaf cohomology `Sheaf.H` as Ext from the constant sheaf, so the sheaf case is Z = that sheaf.
-- (c) defines j_*(𝓕|_U) directly as V ↦ 𝓕(V ∩ U) and uses the presheaf cokernel, whose stalks equal those of the sheaf cokernel.
+- (c) defines j\_\*(𝓕|\_U) directly as V ↦ 𝓕(V ∩ U) and uses the presheaf cokernel, whose stalks equal those of the sheaf cokernel.
 
 ```lean
 open CategoryTheory Limits TopologicalSpace Opposite
@@ -206,13 +208,13 @@ Two protocol fixes for the full run: a direct agent that stops early is replaced
 
 ### Full version: statement to review
 
-The full goal compiles on AXLE with only its proof left as `sorry`: Hⁿ⁺¹(X, j_*(𝓕|U)) = 0 for every member U of a Leray cover of a space of dimension n + 1. I rebuilt the Proposition from this doc and the pilot, because its original text dropped out of my working context; please check it against yours.
+The full goal compiles on AXLE with only its proof left as `sorry`: Hⁿ⁺¹(X, j\_\*(𝓕|U)) = 0 for every member U of a Leray cover of a space of dimension n + 1. I rebuilt the Proposition from this doc and the pilot, because its original text dropped out of my working context; please check it against yours.
 
 Intended proof, which the statement is built around:
 
-1. Pilot goals (b) and (c) plus the two dimension facts make η_* : Hⁿ⁺¹(X, 𝓕) → Hⁿ⁺¹(X, j_*(𝓕|U)) surjective, since coker η has zero stalks off ∂U, a closed set with empty interior.
-2. η_* factors through Čech classes of j_*(𝓕|U) on 𝔘, which are all coboundaries: that Čech complex is the one of the cover {Uᵢ ∩ U} of U, which contains U itself (pilot goal (a), generalized).
-3. So η_* is zero and onto, and Hⁿ⁺¹(X, j_*(𝓕|U)) = 0.
+1. Pilot goals (b) and (c) plus the two dimension facts make η\_\* : Hⁿ⁺¹(X, 𝓕) → Hⁿ⁺¹(X, j\_\*(𝓕|U)) surjective, since coker η has zero stalks off ∂U, a closed set with empty interior.
+2. η\_\* factors through Čech classes of j\_\*(𝓕|U) on 𝔘, which are all coboundaries: that Čech complex is the one of the cover {Uᵢ ∩ U} of U, which contains U itself (pilot goal (a), generalized).
+3. So η\_\* is zero and onto, and Hⁿ⁺¹(X, j\_\*(𝓕|U)) = 0.
 
 What changed from scope 2 as written above:
 
@@ -221,7 +223,7 @@ What changed from scope 2 as written above:
 - **The H¹ half is left out.** Its proof is exactly the two facts it cites, the low-degree injection into H¹(U, 𝓕|U) and H¹(U, 𝓕|U) = 0, so in Lean it would be a one-line restatement of hypotheses.
 - **Dimension is written n + 1.** The top degree is then at least 1, so Čech coboundaries exist in it without casts.
 
-Conventions to check: j_*(𝓕|U) is V ↦ 𝓕(V ∩ U) as in the pilot, now proved a sheaf through an isomorphism with Mathlib's pushforward of the restriction (`restrictPushIso`); cohomology is Mathlib's `Sheaf.H`, Ext from the constant sheaf; "supported on Z" means every stalk outside Z is zero. The Čech and restriction definitions are the pilot's, unchanged; below are the new parts.
+Conventions to check: j\_\*(𝓕|U) is V ↦ 𝓕(V ∩ U) as in the pilot, now proved a sheaf through an isomorphism with Mathlib's pushforward of the restriction (`restrictPushIso`); cohomology is Mathlib's `Sheaf.H`, Ext from the constant sheaf; "supported on Z" means every stalk outside Z is zero. The Čech and restriction definitions are the pilot's, unchanged; below are the new parts.
 
 ```lean
 /-! ## The sheaf `j_*(F|_U)` and the unit `η : F ⟶ j_*(F|_U)` -/
