@@ -51,7 +51,7 @@ Main findings so far:
 - Most solo failures came from agents that **quit early**, often before a single compile check. That was the dominant failure mode in every version.
 - From scratch, every failed run was still missing the same lemma: the zero stalks of a sheaf cokernel. Every successful run found the Mathlib bridge `Sheaf.isLocallySurjective_iff_epi'` → surjective on stalks.
 
-All verified proofs are in [`lean/proofs/`](lean/proofs). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
+All verified proofs are in [`lean/proofs/`](lean/proofs); the different routes they take are compared in [ROUTES.md](ROUTES.md). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
 
 ## How this compares with similar projects
 
@@ -77,12 +77,13 @@ What you give up by not having Lean locally:
 
 ```
 PAPER.md                      the full write-up (design, verification, every round's results)
+ROUTES.md                     the different proof routes the agents found, step by step
 docs/agent-loop.png           the agent loop
 lean/Pilot.lean               pilot statements (three core lemmas, proofs as sorry)
 lean/Statement.lean           the pinned full statement (proof as sorry)
 lean/proofs/pilot/QG1.lean    pilot run QG1: definitions + the three lemmas, proved; the preamble for v3–v6
 lean/proofs/v3 … v6/          every solved full-goal run with the pilot lemmas given
-lean/proofs/from-scratch/     the four from-scratch proofs (framing wave 1: ET1, RT1, FT1, FS1)
+lean/proofs/from-scratch/     the from-scratch proofs (framing waves 1 and 2)
 platform/p2m.py               the platform (v6), standard library only
 platform/config.json          pinned goal for the from-scratch runs
 platform/preamble.lean        fixed definitions for the from-scratch runs
