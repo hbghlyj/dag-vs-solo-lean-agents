@@ -1,0 +1,16 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+MT4z,MT4,dag,91546,9,172460,"goal open; checks=0 probes=3 searches=2; skeleton only (quit early; replaced by MT4w); stray mcp__claude-code-remote__list_repos call, denied"
+MS4a,MS4,direct,116116,16,307630,"goal open; checks=2 (Cech helper lemmas compile; Step A, stalk lemma, Step B unfinished) (quit early; replaced by MS4b)"
+SS4a,SS4,direct,142062,22,437830,"goal open; checks=1 (full draft failed: kernel-image exactness, stalk lemma, heartbeat timeout; Step B drafted) (quit early holding claim; replaced by SS4b)"
+MT4w,MT4,dag,164474,30,655342,"proved [2] coker_stalk_zero (route 3, isLocallySurjective_iff_epi' + locally_surjective_iff_surjective_on_stalks); checks=5; RUN SOLVED"
+ST4y,ST4,dag,174888,30,777456,"proved [3] cokernel_stalk_zero (route 3, isLocallySurjective_iff_epi'); checks=9; RUN SOLVED"
+ST4x,ST4,dag,143892,37,782767,"sketched [0] and [1]; proved [4] frontier, [5], [6] Ext exactness; checks=5; RUN SOLVED; RULE BREAK: mcp__claude-code-remote__send_later one-shot reminder 'unused' (trig_01J8By1TnCcW7cCgcfHvbqTM)"
+ST4z,ST4,dag,134510,23,800984,"proved [2] unit_comp_zero (Step B, d^2 avoided via cechD_cechMap_unit); checks=1; RUN SOLVED"
+MT4y,MT4,dag,157607,17,884031,"proved [3] frontier_interior_empty and [4] unit_comp_zero (Step B, d^2 avoided via naturality); checks=2; RUN SOLVED"
+MT4x,MT4,dag,122984,23,884058,sketched [0]; proved [1] surj_sheaf (Ext step); checks=2; RUN SOLVED
+HT4x,HT4,dag,214578,45,946101,"proved [3] stalk lemma (route 3, isLocallySurjective_iff_epi' + locally_surjective_iff_surjective_on_stalks); checks=3; RUN SOLVED"
+HT4z,HT4,dag,127883,20,973281,proved [2] ext_comp_mk0_surjective (Ext step); checks=1; RUN SOLVED
+HT4y,HT4,dag,233748,28,1008284,"sketched [0] into 5 lemmas; proved [1] frontier, [4] cechD_cechMap, [5] Cech coboundary (d^2 avoided via naturality); checks=4; RUN SOLVED"
+MS4b,MS4,direct,319913,54,1104018,"proved goal alone (restart b; route 3, d^2 avoided via cechD_cechMap); checks=4; RUN SOLVED"
+HS4a,HS4,direct,328930,38,1255564,"proved goal alone (first agent, no replacement; route 3, d^2 avoided via cechMap_cechD naturality); checks=17; RUN SOLVED"
+SS4b,SS4,direct,345984,41,1292606,proved goal alone (restart b; route 3; d^2=0 via sum_involution; coimage-image factorisation for Step A); checks=12; RUN SOLVED

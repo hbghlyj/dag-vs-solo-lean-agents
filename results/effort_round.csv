@@ -1,0 +1,7 @@
+run,arm,effort,stop_rule,solved,minutes_to_proof,checks,probes,searches,tokens_all_agents,agents,framing
+ST4,dag,xhigh (inherited),yes,True,13.3,15,21,18,453290,3,true record
+HT4,dag,high,no,True,16.0,8,21,25,576209,3,true record
+MT4,dag,medium,no,True,14.9,9,19,20,536611,4,true record
+SS4,direct,xhigh (inherited),yes,True,29.3,13,12,28,488046,2,true record
+HS4,direct,high,no,True,21.2,17,4,18,328930,1,true record
+MS4,direct,medium,no,True,24.0,6,15,19,436029,2,true record

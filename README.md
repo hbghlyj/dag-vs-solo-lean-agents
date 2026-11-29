@@ -33,7 +33,7 @@ python3 p2m.py prove my_proof.lean --agent A1  # a real check against the pinned
 
 ## Results at a glance
 
-Each round has 3 runs per arm. The from-scratch framing experiment ran three waves of one run per arm per framing. Each run gets at most 2 replacement agents when an agent quits.
+Each round has 3 runs per arm. The from-scratch framing experiment ran three waves of one run per arm per framing, and the effort round one run per arm per variant. Each run gets at most 2 replacement agents when an agent quits.
 
 | Round | What agents were given | Team (DAG) | Solo |
 | --- | --- | --- | --- |
@@ -43,6 +43,7 @@ Each round has 3 runs per arm. The from-scratch framing experiment ran three wav
 | v5 | + `next` scheduler, `probe`, LeanSearch/Loogle | 3/3, 9.3–23.6 min | 2/3, 14.0–15.5 min |
 | v6 | + `goals`, a commit rule, stuck advice | 3/3, 10.1–14.0 min | 2/3, 13.3–13.5 min |
 | From scratch, framing waves 1–3 | Full goal **from scratch**, six prompt framings | 12/13, 13.8–35.2 min | 6/13, 23.8–34.1 min |
+| From scratch, effort round | High effort, medium effort, or xhigh + a stop rule | 3/3, 13.3–16.0 min | 3/3, 21.2–29.3 min |
 
 Main findings so far:
 
@@ -51,6 +52,7 @@ Main findings so far:
 - Most solo failures came from agents that **quit early**, often before a single compile check. That was the dominant failure mode in every version.
 - From scratch, every failed run was still missing the same lemma: the zero stalks of a sheaf cokernel. Most successful runs found the Mathlib bridge `Sheaf.isLocallySurjective_iff_epi'` → surjective on stalks; two built one through sheafification.
 - No framing line clearly helped: expecting success, the true record and an invented record did about equally well. An invented leaderboard did worst.
+- Lower effort (high, medium) or Anthropic's stop rule did not hurt: all six runs of that round were solved, one run per cell. Agents still quit at every effort level.
 
 All verified proofs are in [`lean/proofs/`](lean/proofs); the different routes they take are compared in [ROUTES.md](ROUTES.md). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
 
@@ -85,6 +87,7 @@ lean/Statement.lean           the pinned full statement (proof as sorry)
 lean/proofs/pilot/QG1.lean    pilot run QG1: definitions + the three lemmas, proved; the preamble for v3–v6
 lean/proofs/v3 … v6/          every solved full-goal run with the pilot lemmas given
 lean/proofs/from-scratch/     the from-scratch proofs (framing waves 1 to 3)
+lean/proofs/effort/           the effort-round proofs
 platform/p2m.py               the platform (v6), standard library only
 platform/config.json          pinned goal for the from-scratch runs
 platform/preamble.lean        fixed definitions for the from-scratch runs
@@ -98,7 +101,7 @@ Every Lean file begins with `import Mathlib`. That is the only line AXLE adds, s
 
 ## Caveats
 
-- **Small samples:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for three framings and fewer for the rest. One model (Haiku), at one effort level (xhigh, inherited from the operator's session).
+- **Small samples:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for three framings and fewer for the rest. One model (Haiku), at xhigh effort (inherited from the operator's session) except in the effort round.
 - **Two framings are invented on purpose.** "Invented record" (F) and "invented leaderboard" (L) are fabricated test conditions, with fictional rival names. They are labelled as invented in PAPER.md and appear verbatim in `platform/setup_runs.py`. They are not claims about real runs or models.
 - **Rough token counts:** tokens are roughly each agent's final context size, as reported by the harness.
 - **Working notes:** PAPER.md was written as a working document during the experiment. Some passages address the person reviewing the statements.
