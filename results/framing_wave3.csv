@@ -1,0 +1,11 @@
+run,arm,solved,minutes_to_proof,checks,probes,searches,tokens_all_agents,agents,framing
+ET3,dag,True,14.2,14,18,28,568359,3,expect success
+RT3,dag,True,20.7,16,21,14,602292,4,true record
+FT3,dag,True,15.5,25,15,25,639300,4,invented record
+NT3,dag,True,21.8,19,31,23,796084,5,no framing
+PT3,dag,True,27.0,26,52,40,845864,5,true record + emotional stimuli
+ES3,direct,True,23.8,7,14,28,358347,1,expect success
+RS3,direct,False,,9,23,17,456620,3,true record
+FS3,direct,True,26.5,4,20,30,430570,2,invented record
+NS3,direct,False,,4,14,20,338886,3,no framing
+PS3,direct,True,26.7,15,12,20,435687,2,true record + emotional stimuli

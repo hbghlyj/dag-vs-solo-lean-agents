@@ -1,0 +1,33 @@
+agent,run,role,tokens,tool_uses,duration_ms,reported
+PS3a,PS3,direct,73474,9,109692,goal open; checks=0 probes=3; stray mcp__claude_ai__current_time call (quit early holding claim; replaced by PS3b)
+NS3a,NS3,direct,99102,14,225090,goal open; checks=0 probes=3 searches~10 (quit early holding claim; replaced by NS3b)
+FT3y,FT3,dag,105193,19,250900,sketch on goal (4 lemmas) + proved [4]; checks=2; left [3] stalk lemma (quit early; replaced by FT3w)
+FS3a,FS3,direct,119041,13,265703,goal open; checks=0 probes=4 searches=10 (quit early; replaced by FS3b)
+RS3a,RS3,direct,124356,19,293093,goal open; checks=1 (Step A helper nearly compiles) (quit holding claim; replaced by RS3b)
+NS3c,NS3,direct,112479,19,311090,goal open; checks=1; stalk lemma and Step B missing (quit; last allowed agent -> RUN FAILED)
+PT3z,PT3,dag,93051,20,345585,"held [3] stalk lemma then [4] d^2=0, released both; checks=0 (quit early; replaced by PT3w)"
+NS3b,NS3,direct,127305,18,371070,goal open; checks=3; Step A compiles (quit early; replaced by NS3c)
+NT3v,NT3,dag,137120,33,380777,"attempted alternative proof of [3] (re-route), 4 failed checks; node verified by others; RUN SOLVED"
+RT3w,RT3,dag,152529,17,404870,proved [5] eta_comp_zero (cech homotopy); checks=3; RUN SOLVED
+RS3c,RS3,direct,182073,25,536185,goal open; checks=1; whole proof compiles except stalk lemma (quit; last allowed agent -> RUN FAILED)
+PT3x,PT3,dag,106363,27,556960,proved [2] frontier lemma; checks=4; released [3] stalk lemma and [4] d^2=0; library searches exhausted (quit early; replaced by PT3v)
+RS3b,RS3,direct,150191,32,637391,"goal open; checks=7; Step A verified, Step B and stalk lemma missing; stray mcp__claude_ai__current_time call (quit holding claim; replaced by RS3c)"
+NT3w,NT3,dag,173201,33,641407,proved [1] Ext lemma and [2] stalk lemma (route 3 by hand); checks=7; RUN SOLVED
+NT3x,NT3,dag,150818,32,659328,sketch on goal + conditional proof of [3]; checks=5; [1] Ext lemma failed 3x (quit early; replaced by NT3w)
+FT3w,FT3,dag,138934,18,713975,proved [6] cech homotopy on first check; RUN SOLVED
+RT3x,RT3,dag,110546,19,802965,"held [5] eta_comp_zero (cech homotopy), helpers probe clean, no successful check of its own; released (quit early; replaced by RT3w)"
+ET3z,ET3,dag,159564,30,824707,proved [2] frontier and [4] d^2=0 (sum_involution); checks=3; RUN SOLVED
+ET3x,ET3,dag,210338,37,836829,sketches [0] and [1]; proved [5] cech homotopy; checks=6; RUN SOLVED
+ET3y,ET3,dag,198457,39,858999,proved [3] stalk lemma (route 3) and [6] image exactness; checks=5; RUN SOLVED
+FT3x,FT3,dag,211587,50,908010,proved [1] Ext lemma and [3] stalk lemma (route 3); checks=9; RUN SOLVED
+PT3y,PT3,dag,237184,43,912693,"sketches [0] and [3]; proved [1], [7], [8]; checks=6; [6] stalk bridge and [4] d^2=0 open (quit early; replacement cap reached)"
+FT3z,FT3,dag,183586,49,917081,"sketches [2] and [5]; proved d^2=0 pieces [7],[8],[9]; checks~10; RUN SOLVED; stray mcp__Claude_Docs__batch call (denied)"
+NT3z,NT3,dag,186620,40,917356,proved [4] cechMap_cocycle; checks=2; released [2] stalk lemma draft (quit early; replaced by NT3v)
+PT3v,PT3,dag,202286,44,1052790,"proved [4] cechD_comp_cechD (sum_involution), [10], [11], [14] sheaf cokernel = sheafified cokernel; sketched [13]; checks=7; RUN SOLVED"
+RT3y,RT3,dag,165965,45,1221093,"sketch on goal; proved [3], [1], [2]; checks=6; RUN SOLVED"
+RT3z,RT3,dag,173252,31,1226774,proved [4] stalk lemma (route 3); checks=7; RUN SOLVED
+FS3b,FS3,direct,311529,57,1251797,proved goal (whole file); checks=4; RUN SOLVED
+ES3a,ES3,direct,358347,49,1401465,"proved goal alone (first agent, no replacement); checks=7; RUN SOLVED"
+NT3y,NT3,dag,148325,15,1402731,proved [5] cech_null; checks=1; released a re-route assignment; RUN SOLVED
+PT3w,PT3,dag,206980,48,1428278,"proved [5] cech coboundary; sketched [6],[9],[12]; checks=9; RUN SOLVED; RULE BREAK: one call to mcp__Claude_Docs__guide (read-only help menu, no effect)"
+PS3b,PS3,direct,362213,50,1441286,"proved goal alone (restart b, own route 3 via isLocallySurjective_iff_epi; d2=0 via sum_involution); checks=15; RUN SOLVED"
