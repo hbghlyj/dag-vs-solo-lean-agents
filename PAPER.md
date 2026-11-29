@@ -109,7 +109,7 @@ No agent waits for an assignment. Each one claims a node, works on it, and loops
 | --- | --- | --- |
 | `next` (v5+) | free | Claim the most urgent open node; re-route around a lemma once two claims on it end without a proof |
 | `frontier`, `claim <node>`, `release` | free | Manual scheduling: list open nodes, take one, give it up (the last attempt stays visible) |
-| `status` | free | Lessons, definitions, the whole DAG, citable lemmas, the last failed attempt on your node |
+| `status` | free | Lessons, definitions, the whole DAG, citable lemmas, the last failed attempt on the agent's node |
 | `prove <file>` | 1 check | Prove the node, citing any lemma in the DAG |
 | `sketch <file>` | 1 check | State lemmas, each with a `/-- description -/`, and prove the node from them |
 | `define <file>` | 1 check | Add definitions, each with a description; usable in every later statement |
