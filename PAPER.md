@@ -141,6 +141,9 @@ One agent at a time proves the goal in a single file, with any helper lemmas it 
 | v7.2 | Sketched lemmas must be propositions; data has to come from `define` |
 | v7.3 | Probe budget raised from 60 to 120 per project |
 | v7.4 | Doubts: a lesson saying a statement cannot be proved is filed apart from the Lean lessons, as an unverified doubt with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing; a prompt paragraph on doubts |
+| v7.4.2 | A sketch lemma whose statement does not elaborate on its own is rejected (v7.4.1 tested doubts on a lesson's whole text) |
+| v8 | A lead agent (§6.10): it never proves; it rules on doubts, withdraws lemmas it finds false (reopening their parent) and writes guidance shown to every worker |
+| v9 | Checked doubts (built, not yet tested): a lemma is withdrawn only when Lean accepts a proof of its negation, and unchecked doubts are not shown to teammates |
 
 Each change from v7.1 on fixed a problem seen in a run: v7.0 let a team agent checkpoint the unsplit goal, and its teammates then sat idle; a team on the second target (§6.7) stated a sheaf morphism as a sketch axiom, which no one could ever prove; the harder target used up 60 probes; and on the harder target, agents filed mistaken doubts as lessons, and teammates who read them quit (§6.8). Search through more engines is an option (`P2M_LIBSEARCH_ENGINES`: LeanSearch, LeanExplore and TheoremSearch's Lean index), off by default.
 
@@ -392,11 +395,32 @@ In four runs, a later agent explicitly refuted a teammate's doubt (T08, T09, T12
 
 The stop rule with the true record (RS) did best: both runs were proved by their first three agents, in 26 and 31 minutes, and the fewest of its first agents quit before a check. With two runs per framing, though, the gaps between framings are within chance: 14 of the 30 first agents quit before any check, spread between 2 and 3 per framing.
 
+### 6.10 A lead agent
+
+Danus (FrenzyMath) steers its workers with a main agent. We tested a light version: in platform v8, each run gets a lead agent that never proves. It rules on every doubt (`refute` or `uphold`, with a reason everyone sees), withdraws a lemma it judges false (the routes citing it are removed and its parent reopens), and keeps a short guidance note in every worker's handoff. The control arm had four workers on v7.4.1, so both arms ran four agents. Everything else was fixed in advance ([`experiments/lead/PLAN.md`](experiments/lead/PLAN.md)): the no-outline goal, Claude Haiku at medium effort for every agent including the lead, the stop rule with the true record, LeanSearch only, and no replacement agents. Eight runs per arm, launched in pairs of one lead run and one control run.
+
+| Arm | Runs proved | Minutes to proof | Workers who quit before any check | Tokens per run (median) |
+| --- | --- | --- | --- | --- |
+| Lead + 3 workers (v8) | 5 of 8 | 19.7–48.5 (median 30.7) | 4 of 24 | 602k |
+| 4 workers (v7.4.1) | 3 of 8 | 16.4–24.5 (median 24.2) | 9 of 32 | 590k |
+
+The lead arm proved two more runs (Fisher's exact test, p = 0.62), and fewer of its workers quit before a check. Neither difference is beyond chance. Per-run and per-agent numbers are in [`results/`](results) (`lead_comparison.csv`).
+
+What the leads did matters more than the totals. They ruled on 15 doubts and withdrew 3 lemmas, while the control arm's 9 doubts went unanswered:
+- **Rescue.** In L01 a worker sketched a lemma with a `by` block inside its statement; stored on one line, it broke every later check in the run. The lead withdrew it and the team recovered. This was a platform defect, now rejected up front (v7.4.2).
+- **Refutation.** In L03 and L07 the leads explained why the density argument fails (the cokernel lives on the frontier of U) and corrected a worker's exact sequence (the unit is not injective); both teams finished. In L08 the lead correctly withdrew a false lemma (that the unit is an epimorphism, with a counterexample).
+- **Harm.** In L04 a worker claimed that the cokernel of F → 0 is F (it is the kernel; the cokernel is 0) and doubted a true lemma on that basis. The lead upheld the doubt, withdrew the lemma and told the team a correct lesson was wrong. It reversed itself later, but a withdrawal cannot be undone; the goal was left without a route, and the run failed.
+- **Out of reach.** L05 stalled on a Lean step (stalks of a sheaf cokernel) that no ruling could help with.
+
+Without a lead, unanswered wrong doubts did the most damage: in C06 all four agents quit within 7 minutes, without a single check, on the density argument.
+
+A same-model lead helps when its judgment is right and hurts when it is wrong, and on platform actions it is not checked. That is the case for v9, which allows a withdrawal only on a disproof Lean accepts: L08's withdrawal would have needed one, and L04's could not have happened.
+
 ## 7. Discussion
 
 **Quitting, not capability, was the main failure.** In every round, most failed or slow runs trace to agents that stopped early, often before a single compile check. They had judged the remaining gaps too hard, sometimes with most of their budget left. Replacement agents rescued many runs, and the team arm absorbed quitters better: other agents kept working on the open nodes. Tools that made exploration cheap (`probe`) also made quitting cheap. A rule that forced real attempts (the v6 commit rule) made some agents quit sooner instead.
 
-**Agents quit on wrong arguments, and teammates believed them.** On the harder target, the most common reason to quit was a mathematical claim, not a Lean error: that the goal needed U to be dense. The claim was wrong, but a teammate who read it as a lesson usually agreed and quit within a minute or two. Teams still won because someone eventually checked the claim instead of trusting it: in OT2, T08, T09, T12 and T14 a later agent found the frontier argument and refuted the doubt. A doubt can also be right: twice a sketch had lost a hypothesis, which made a lemma false. Then the agents who saw this quit instead of re-sketching the parent, though the platform allowed it and, from v7.4 on, said so in the handoff. Agents treated a pinned statement, even one written by another agent, as something only the author could change.
+**Agents quit on wrong arguments, and teammates believed them.** On the harder target, the most common reason to quit was a mathematical claim, not a Lean error: that the goal needed U to be dense. The claim was wrong, but a teammate who read it as a lesson usually agreed and quit within a minute or two. Teams still won because someone eventually checked the claim instead of trusting it: in OT2, T08, T09, T12 and T14 a later agent found the frontier argument and refuted the doubt. A doubt can also be right: twice a sketch had lost a hypothesis, which made a lemma false. Then the agents who saw this quit instead of re-sketching the parent, though the platform allowed it and, from v7.4 on, said so in the handoff. Agents treated a pinned statement, even one written by another agent, as something only the author could change. A lead agent that rules on doubts (§6.10) refuted several wrong ones, but also once accepted a wrong doubt and withdrew a true lemma.
 
 **Team vs solo.** With the core lemmas given, the team arm was the more reliable one (12 of 12 runs against 7 of 9). Solo agents that persisted were often as fast or faster, and used fewer tokens per run. From scratch, the gap in reliability widened to 14 of 15 against 6 of 15, the one difference in this paper that clears p < 0.05; without the outline it was 3 of 3 against 0 of 3. That fits the design's intent: when no single context holds the whole proof comfortably, splitting it into claimed lemmas helps. Part of it is simply more agents: a team run could use five agents and a solo run three, and other team agents kept working when one quit. The cost is tokens: team runs generally used more than solo runs, for example 356k–530k against 309k–319k in v6, and medians of 639k against 431k from scratch.
 
@@ -416,7 +440,7 @@ The stop rule with the true record (RS) did best: both runs were proved by their
 
 ## 8. Limitations
 
-- **Small samples and one model:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for E, R and F, 2 for L, N and P; on the harder target, 1 run per platform setup and 2 per framing; in the effort round, 1 per cell; all with Claude Haiku, at xhigh effort except in the effort round. Many of the differences reported here are within chance.
+- **Small samples and one model:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for E, R and F, 2 for L, N and P; on the harder target, 1 run per platform setup, 2 per framing and 8 per arm in the lead-agent comparison; in the effort round, 1 per cell; all with Claude Haiku, at xhigh effort except in the effort round. Many of the differences reported here are within chance.
 - **A conditional theorem:** the hypotheses stand in for theories Mathlib lacks (§2.3). The statements were drafted by Claude; a statement that drifted from the mathematics would make the proofs worthless.
 - **Token counts are not costs:** they approximate each agent's final context size, including about 55k of fixed overhead per agent. They leave out the context re-read on every turn and do not separate output or thinking tokens, so they cannot show what a run, or a change of effort level, really costs.
 - **Trust and dependency:** proofs are checked on AXLE's servers, not re-checked locally. An AXLE outage or rate limit stalls every run.
@@ -426,7 +450,8 @@ The stop rule with the true record (RS) did best: both runs were proved by their
 ## 9. Future work
 
 - Making re-routing the default when agents agree that a sketched lemma is false: the platform could re-open its parent itself, as v6 did for stuck lemmas.
-- Testing a doubt before it spreads: ask the doubting agent for a counterexample in Lean (AXLE has a `disprove` tool), and show the doubt only if one is found.
+- Testing a doubt before it spreads: v9 (built, in [`experiments/lead/`](experiments/lead)) withdraws a lemma only on a disproof Lean accepts and keeps unchecked doubts private; it is the next comparison.
+- A library of verified lemmas shared across projects, so later runs can cite what earlier runs proved.
 - The same protocol with other models.
 - Lessons that carry over between projects.
 - Two of Archon's ideas: a DAG built from a blueprint before proving starts, and racing lanes of different models on the same lemma.
@@ -437,7 +462,7 @@ The stop rule with the true record (RS) did best: both runs were proved by their
 This repository contains:
 - the pinned statements ([`lean/`](lean));
 - every verified proof ([`lean/proofs/`](lean/proofs));
-- the platform: v7.4.1 in [`platform/p2m.py`](platform/p2m.py), with a project setup script and the worker prompt template; v6 in [`experiments/p2m_v6.py`](experiments/p2m_v6.py), and the scripts and prompt templates of the experiments in [`experiments/`](experiments);
+- the platform: v7.4.2 in [`platform/p2m.py`](platform/p2m.py), with a project setup script and the worker prompt template; v6 in [`experiments/p2m_v6.py`](experiments/p2m_v6.py), and the scripts and prompt templates of the experiments in [`experiments/`](experiments);
 - the prompts of the earlier rounds ([`experiments/prompts/`](experiments/prompts));
 - per-run and per-agent results ([`results/`](results)).
 

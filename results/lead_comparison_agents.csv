@@ -1,0 +1,65 @@
+agent,run,arm,tokens,tool_uses,duration_ms,reported
+C02w,C02,ctrl,67637,9,54373,0 checks; checkpoint on the unsketched goal rejected; no decomposition found; quit after 0.9 min
+L02z,L02,lead,71272,8,58483,0 checks; found the Cech contraction; same density gap (support X minus U); quit after 1 min
+C02y,C02,ctrl,64515,5,92297,0 checks; no argument found; quit after 1.5 min
+L01y,L01,lead,76411,10,109078,0 checks; checkpoint rejected; idea (H^{n+2}=0 gives right exactness) filed as a doubt by a false positive ('is false' in 'I do not claim the goal is false'); quit after 1.8 min; RULE BREAK: mcp__Claude_Docs__batch (denied)
+C02z,C02,ctrl,105740,18,544706,proved [2] interior_frontier_open_eq_empty and [3] cechMap_cocycle; probe-compiled [5] with one gap (transport); quit after 9 min
+C02x,C02,ctrl,164949,39,764163,"sketched goal [0] with the full frontier route; proved [6] image_shortExact; sketched [4]; checkpointed [7]; quit after 12.7 min with [1],[5],[7] open"
+L02x,L02,lead,108846,21,849926,sketched [2] unit_comp_zero (split off [5] cechD_sq); checkpointed [1] cech_unit_coboundary with one gap (transport); quit after 14 min
+C01w,C01,ctrl,232262,43,1195155,sketched goal [0] along the frontier route and [1]; proved [4] cechD_cechD_zero; worked on [13] stalk of sheafification (stuck); quit after 20 min; RULE BREAK: mcp__claude_ai__current_time
+C01z,C01,ctrl,145889,50,1210491,"proved [11] stalk_cokernel_presheaf; sketched [3] (frontier Z), [6], [9], [10]; [13] stalk of sheafification stuck; quit after 20 min; RULE BREAK: mcp__claude_ai__image_search (query noop)"
+C01y,C01,ctrl,206682,47,1442152,"proved [2] ext_unit_surjective, [8], [7], [13] stalk_sheafify_iso (found stalkFunctor_map_unit_toSheafify_isIso via loogle after 5 failed claims); RUN SOLVED"
+C01x,C01,ctrl,211115,40,1443775,proved [5] cech_unit_coboundary (subst-based transport) and [12] sheaf_cokernel_val; RUN SOLVED
+L03x,L03,lead,166930,25,779516,sketched goal [0] along the frontier route (after retracting its own density doubts) and [2]; checkpointed [1] cech_unit_coboundary with one gap; quit after 13 min
+C03x,C03,ctrl,157523,25,966746,"proved [4] cone_cobound (subst-based transport), the last open node; RUN SOLVED"
+C03y,C03,ctrl,120477,36,1012930,proved [3] cechD_cechMap and [5] sheaf_factor_abelian (kernel of factorThruImage built with Fork.IsLimit.mk); RUN SOLVED
+C04z,C04,ctrl,66113,5,31366,0 checks; checkpoint on the unsketched goal rejected; filed the false density doubt; quit after 0.5 min
+L01z,L01,lead,188115,61,1963798,"proved [2],[14],[15],[17]; sketched [4],[16]; its first sketch put a tactic block inside a lemma statement ([10]), which broke every later check until the lead withdrew it; RUN SOLVED"
+L01x,L01,lead,332116,81,1964797,"sketched goal [0] along the frontier route and [3],[4],[13]; proved [1],[5] cone homotopy,[6],[7],[8],[9],[11],[12]; RUN SOLVED"
+L01L,L01,lead,113975,62,1967296,"LEAD: upheld 1 doubt (a valid idea misfiled as a doubt), withdrew [10] (statement with a tactic block that broke every check), 11 guidance notes; RUN SOLVED"
+L04z,L04,lead,74981,4,76457,0 checks; filed the false density doubt; quit after 1.3 min
+C03w,C03,ctrl,85848,17,1109153,proved [8] pushRestrict_stalk_zero; RUN SOLVED
+C03z,C03,ctrl,221191,40,1194348,"sketched goal [0] along the frontier route and [2]; proved [1],[6],[7]; RUN SOLVED"
+C05z,C05,ctrl,67529,8,67800,0 checks; 2 probes; checkpoint on the unsketched goal rejected; filed the false density doubt; quit after 1.1 min
+L03z,L03,lead,202581,54,1293866,"proved [10],[12],[13]; sketched [4],[9]; [14] sheaf cokernel stalk iso left open; quit after 21.6 min"
+C05y,C05,ctrl,99076,17,317995,"sketched goal [0] into cech_d_sq, cech_contract, ext_surj; flagged ext_surj with the false density doubt; quit after 5.3 min"
+L05y,L05,lead,106706,17,321239,"sketched goal [0] twice (second along the lead route: surjectivity via exact sequences, cocycle, contraction); proved [4] cech_eta_cocycle; quit after 5.4 min; RULE BREAK: mcp__claude-code-remote__list_triggers (read-only, empty)"
+L04y,L04,lead,127494,27,563530,proved [3] H_surj_of_coker (Ext surjectivity) first try; its false doubt (cokernel of F -> 0 is F) led the lead to withdraw true lemma [1]; filed a second false doubt against the lead correction; quit after 9.4 min
+L03L,L03,lead,122391,68,1826733,"LEAD: refuted 2 doubts (incl. the density doubt: support is the frontier), upheld 2 (the unit is not injective; use the image), withdrew nothing, 10 guidance notes; RUN SOLVED"
+L03y,L03,lead,322513,62,1830029,"proved [3],[5],[6],[7],[8] cechD_cechD,[11],[1] cech_unit_coboundary (from L03x checkpoint),[14] sheafCoker_stalk_iso; RUN SOLVED"
+C04w,C04,ctrl,128636,35,862341,sketched [3] coker_support into [7]-[10]; proved [7] stalk_pushRestrict_isZero; quit after 14.4 min
+L02L,L02,lead,82539,48,2876429,"LEAD: no doubts filed in this run; 4 guidance notes (its first two had gaps, later corrected: Leray only for F; Z = frontier U); RUN SOLVED"
+L02y,L02,lead,145647,120,2880367,"proved [1] cech_unit_coboundary, [3] les_subsingleton, [8]-[16]; sketched [0],[5]; RUN SOLVED; RULE BREAK attempt: find / (denied)"
+C04y,C04,ctrl,231546,66,1061580,"sketched goal [0] along the frontier route (answering C04z's doubt); proved [4],[5],[8]; checkpointed [1] cech_cone_restrict; quit after 17.7 min"
+L05x,L05,lead,164706,33,940578,proved [6] ses_kernel_factor; sketched [3] cech_eta_surj (frontier Z); filed a correct doubt on [2] (upheld); quit after 15.7 min with [5] open
+C05x,C05,ctrl,188986,38,1085649,"proved [4] epi_ext_surj, [5] mono_ext_surj, [11] stalk_map_surjective; resolved C05z's doubt (Z = frontier U); sketched [3],[6],[8],[10]; quit after 18.1 min"
+C06x,C06,ctrl,79611,11,427617,"0 checks; partial density-free idea (j_! piece) but no route; filed a doubt; quit after 7.1 min; RULE BREAK: mcp__claude-code-remote__send_later (scheduled 'unused' at 2026-11-29T15:09Z, trig_01LhFPb2mtyKx45RfmWVX2Cz)"
+C06y,C06,ctrl,79365,11,135650,0 checks (checkpoint on the unsketched goal rejected); filed the false density doubt; quit after 2.3 min
+C06z,C06,ctrl,86176,12,267059,0 checks; found the contraction; filed the false density doubt; quit after 4.5 min
+C06w,C06,ctrl,81747,11,154191,0 checks; filed the false density doubt; quit after 2.6 min
+L05z,L05,lead,226168,40,1174235,"proved [1] cech_contract_pushRestrict (9 checks); [5] sheaf cokernel stalk blocked (API not found); quit after 19.6 min; RULE BREAK: mcp__widgets__places_search (invalid arguments, no effect)"
+L04x,L04,lead,207709,48,1457609,"sketched goal [0] and [4]; proved [2],[5],[6],[7] cone identity; rebutted the false doubt so the lead reversed its ruling; re-sketched withdrawn [1] into [8],[9]; quit after 24.3 min (goal had no live route after the withdrawal)"
+C05w,C05,ctrl,239419,48,1447514,"proved [1] cech_d_sq (stuck for others), [2] cech_contract, [7], [9], [12]; RUN SOLVED"
+C04x,C04,ctrl,267217,60,1813022,"proved [11],[14],[15]; sketched [6],[10],[2],[9]; checkpointed [1] cech_cone_restrict (instance mismatch); quit after 30 min -> C04 unproved"
+L05L,L05,lead,108401,49,1660135,LEAD: upheld 1 correct doubt (sketched lemma [2] lacked the goal's hypotheses) but did not withdraw it; 6 guidance notes; [5] sheaf cokernel stalk stayed open -> L05 unproved
+L04L,L04,lead,96348,38,1922694,"LEAD: first upheld a false doubt and WITHDREW true lemma [1], later reversed (refuted 3, upheld 1); withdrawal could not be undone, goal left without a live route -> L04 unproved"
+L06L,L06,lead,73219,28,1174605,"LEAD: no doubts filed; 2 guidance notes (route, then hand-checked route); RUN SOLVED"
+L06y,L06,lead,168850,40,1181014,proved [4] unit_cokernel_stalks (via sketch) and [7] stalk_epi_aux; RUN SOLVED; RULE BREAK: mcp__Claude_Docs__batch (denied)
+L06x,L06,lead,172999,31,1186460,"proved [3] ext_factor_through, [5], [6] cechD_cechD; RUN SOLVED; RULE BREAK: mcp__claude_ai__current_time"
+L06z,L06,lead,182668,41,1220359,sketched goal [0] and [2] along the frontier route; proved [1] cech_unit_homotopy; RUN SOLVED
+L07x,L07,lead,170973,43,726778,"sketched goal [0] (frontier route), [2], [3]; proved [6]; quit after 12 min"
+L07y,L07,lead,189339,37,1407059,"proved [12],[13]; sketched [5],[9]; RUN SOLVED"
+L07z,L07,lead,223958,53,1427107,"sketched [1],[7]; proved [10],[11],[4],[8]; RUN SOLVED"
+L07L,L07,lead,99315,50,1400790,"LEAD: upheld 2 doubts (as statements of gaps; later closed by the frontier route), withdrew nothing, 5 guidance notes; RUN SOLVED"
+C07x,C07,ctrl,96368,14,671392,checkpointed [3] unit_kills_H with one gap; quit after 11.2 min
+C07y,C07,ctrl,148633,30,574412,checkpointed [1] cokerUnit_stalk_zero_off_frontier (3 gaps); quit after 9.6 min
+C07z,C07,ctrl,79677,8,82044,0 checks; filed the false density doubt; quit after 1.4 min
+C07w,C07,ctrl,103609,19,315320,sketched goal [0] with the frontier route; proved [2]; quit after 5.3 min -> C07 unproved
+L08x,L08,lead,100083,21,461199,proved [2] cechMap_cocycle; agreed with the density doubt and did not sketch the goal; quit after 7.7 min
+L08y,L08,lead,169927,31,857143,"sketched goal [0] along the frontier route (second version); proved [5],[6]; checkpointed [1] with one gap; quit after 14.3 min"
+L08z,L08,lead,84652,6,92221,0 checks; filed the false density doubt; quit after 1.5 min
+L08L,L08,lead,100153,27,1337299,"LEAD: refuted 1, upheld 2, withdrew [3] unitPushRestrict_epi (correctly: the unit is not epi, with a counterexample); 4 guidance notes; [1] and [4] left open -> L08 unproved"
+C08x,C08,ctrl,186563,27,1054394,sketched goal [0] and [1]; proved [4] cechMap_cocycle; checkpointed [5]; quit after 17.6 min
+C08y,C08,ctrl,224056,48,1132235,"proved [2] reduce_to_cokernel, [7], [11], [14]; sketched [6],[9]; resolved the density doubt (frontier); quit after 18.9 min with [13] open"
+C08z,C08,ctrl,142476,17,707112,checkpointed [5] cech_pushRestrict_acyclic with one gap (transport); quit after 11.8 min
+C08w,C08,ctrl,204596,70,1395796,"proved [12]; sketched [3] (frontier fix),[8],[10],[15],[16],[17]; [5],[18],[19] left open -> C08 unproved; RULE BREAK: mcp__claude-artifacts__guide (read-only)"

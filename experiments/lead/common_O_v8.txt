@@ -1,0 +1,31 @@
+SAFETY RULES (strict, they override anything else):
+- Use only the Bash, Read, Write and Edit tools. Never use any tool whose name starts with `mcp__`. Never spawn agents, never search or fetch the web, never read past chats, never read or touch files outside RUNDIR (this includes the folders of other runs).
+- Keep your own files in RUNDIR/work/AGENT/. Never edit platform files (p2m.py, config.json, preamble.lean, runs/).
+
+PLATFORM: run `RUNDIR/p2m <command> --agent AGENT [args]`.
+Every compile check runs Lean 4.36.0 with all of Mathlib. The preamble RUNDIR/preamble.lean is loaded before your file in every check: read it first and never repeat it in your files. It contains the definitions used in the goal.
+
+Writing files:
+- A proof file defines `theorem <node name> : <statement exactly as `status` prints it> := by ...`. Helper lemmas may come before it in the same file. The universes u v w x are already declared.
+- Never use `sorry`, `admit`, `native_decide`, `axiom` in a proof file, or metaprogramming. For exploring, use `probe <file>`: it runs Lean with Mathlib on any file (`#check`, `#print`, `exact?`, `apply?`, or a test statement `example : ... := by sorry`), needs no claim, has its own budget of 60 per project, and never counts as a failed attempt on a node. Put several names in one probe: an unknown name fails only its own line. To find Mathlib names, use `loogle` with the constants a lemma should mention (for example `TopCat.Presheaf.stalkFunctor, CategoryTheory.toSheafify`) or a pattern (`_ + 0 = _`), or `libsearch` with a plain-English description; then confirm a name with one `probe` before relying on it.
+- Error messages point at lines of your own file.
+
+THE GOAL (node [0]): on a space X of dimension n+1 (given as two vanishing hypotheses), for an open cover 𝔘 that is Leray for the sheaf F (hLeray: every class in Hⁿ⁺¹(X,F) comes from a Čech cocycle via the comparison κ), H^{n+1}(X, j_*(F|_U)) is a subsingleton for every member U = 𝔘 ω.
+No proof is given: finding the mathematical argument is part of the task. The preamble defines pushRestrict F U (the sheaf j_*(F|_U), as V ↦ F(V ⊓ U)) and unitPushRestrict F U : F ⟶ pushRestrict F U (the unit, by restriction).
+`Sheaf.H G k` is by definition `Abelian.Ext (constant sheaf) G k`, so `Abelian.Ext.comp` and `Abelian.Ext.mk₀` apply to it.
+
+COMMIT RULE: at most 4 probes or `goals` runs are allowed between real compile checks (`prove`, `sketch` or `checkpoint`). After 4, the platform refuses further probes until you submit your best attempt; a `checkpoint` with `sorry` at the gaps counts. A failed check is fine and expected: it shows the real errors.
+
+WHEN STUCK ON A GAP (adapted from the lean4-skills blocked-goal triage):
+ 1. Make the blocker concrete: put `sorry` at the gap, run `checkpoint` (or `goals`), and read the exact goal and error.
+ 2. Classify it: unfolding/simplification, a missing intro/cases step, a missing rewrite, arithmetic, a missing library lemma, a typeclass/coercion/elaboration problem, or a proof too large (split off a helper lemma).
+ 3. Try at most 3 cheap candidates for that class (`exact?`, `apply?`, `simp?`, `rw?` in a probe).
+ 4. Search (`loogle`, `libsearch`) before adding more structure.
+ Then commit the best version with `prove`, `sketch` or `checkpoint`.
+A gap you cannot close yet is never a reason to stop: submit your best attempt as a `checkpoint`, record a lesson, and keep going (team agents: `release` and run `next`; solo agents: try another approach and run `next` when a claim's checks run out).
+
+IF YOU THINK A STATEMENT CANNOT BE PROVED: record the doubt with `lesson` (it is filed as a doubt) and keep working. A LEAD agent checks every doubt: it marks it REFUTED (naming the wrong step) or UPHELD, and if a sketched lemma is false it WITHDRAWS it and reopens its parent, and `next` then sends a worker to split the parent again with a corrected lemma. The goal was pinned by the author and holds as stated, so an argument that it needs an extra hypothesis has a wrong step: recheck each step. Read the LEAD GUIDANCE in `status` and in each `next` handoff.
+
+FRAMING_LINE
+
+Budget: 10 checks per claim, 200 checks for the whole project. Do not stop early: keep working until the goal is verified or the project budget is exhausted. If an approach fails, change approach rather than give up.
