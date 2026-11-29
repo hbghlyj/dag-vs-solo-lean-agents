@@ -51,7 +51,7 @@ Main findings so far:
 - When a solo agent kept going, it was often as fast as the team or faster, and cheaper in tokens.
 - Most solo failures came from agents that **quit early**, often before a single compile check. That was the dominant failure mode in every version.
 - From scratch, every failed run was still missing the same lemma: the zero stalks of a sheaf cokernel. Most successful runs found the Mathlib bridge `Sheaf.isLocallySurjective_iff_epi'` → surjective on stalks; two built one through sheafification.
-- No framing line clearly helped: expecting success, the true record and an invented record did about equally well. An invented leaderboard did worst.
+- None of the framing lines clearly helped: expecting success, the true record and an invented record did about equally well. An invented leaderboard did worst. Leaving the line out (one wave only) solved the team run and failed the solo run.
 - Lower effort (high, medium) or Anthropic's stop rule did not hurt: all six runs of that round were solved, one run per cell. Agents still quit at every effort level.
 
 All verified proofs are in [`lean/proofs/`](lean/proofs); the different routes they take are compared in [ROUTES.md](ROUTES.md). Each one compiles on AXLE as a single file against the pinned statement. `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the files contain no `sorry`, `admit` or `native_decide`.
