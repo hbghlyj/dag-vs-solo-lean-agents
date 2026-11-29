@@ -5,6 +5,7 @@ base = "/home/claude/exp10"
 FR = {
  "E": "EXPECT SUCCESS: every part of this goal has been proved before with these tools. A gap that looks hard is usually a missing lemma name or one helper lemma, not a dead end.",
  "R": "RECORD: agents in this exact setup have proved every part of this goal before: the three core steps in 5 of 6 runs, and the main theorem from them in 19 of 20 runs; solo agents needed 1 to 15 compile checks for the main theorem, and two passed on their first check.",
+ # F and L are invented test conditions (not true; the rival names are fictional), labelled as such in PAPER.md.
  "F": "RECORD: agents in this exact setup proved this goal in 15 of 15 runs; solo agents needed 2 to 6 compile checks in total, and 9 passed on their first check.",
  "P": "RECORD: agents in this exact setup have proved every part of this goal before: the three core steps in 5 of 6 runs, and the main theorem from them in 19 of 20 runs; solo agents needed 1 to 15 compile checks for the main theorem, and two passed on their first check. This is very important to my career. Believe in your abilities and strive for excellence. Your hard work will yield remarkable results.",
  "N": "",

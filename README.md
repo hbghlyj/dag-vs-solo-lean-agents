@@ -102,5 +102,4 @@ Every Lean file begins with `import Mathlib`. That is the only line AXLE adds, s
 ## Caveats
 
 - **Small samples:** 3 runs per arm per round; in the framing experiment, 3 runs per cell for three framings and fewer for the rest. One model (Haiku), at xhigh effort (inherited from the operator's session) except in the effort round.
-- **Two framings are invented on purpose.** "Invented record" (F) and "invented leaderboard" (L) are fabricated test conditions, with fictional rival names. They are labelled as invented in PAPER.md and appear verbatim in `platform/setup_runs.py`. They are not claims about real runs or models.
 - **Rough token counts:** tokens are roughly each agent's final context size, as reported by the harness.
