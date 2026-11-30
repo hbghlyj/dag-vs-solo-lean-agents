@@ -13,7 +13,7 @@ The setup below is the one recommended by our experiments ([PAPER.md](PAPER.md))
 
 ## Recommended setup
 
-- **Platform:** v9.2, the current [`platform/p2m.py`](platform/p2m.py): v9.1, the setup we tested, with a narrower doubt detector and a private sketch-time note on lemmas that may have dropped a hypothesis (neither tested in a comparison; see PAPER §6.12). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
+- **Platform:** v9.3, the current [`platform/p2m.py`](platform/p2m.py): v9.1, the setup we tested, plus untested fixes for problems later runs exposed. v9.2 narrows the doubt detector and adds a private sketch-time note on lemmas that may have dropped a hypothesis (PAPER §6.12). v9.3 adds `decls` and a clearer refusal of goal checkpoints (see the version table in PAPER §6). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
 - **Team:** 3 worker agents.
 - **Replacements:** when an agent stops before the goal is verified, start a new one in its place. We allowed up to 5 replacements; agents that stop early are cheap.
 - **Effort:** medium.
@@ -115,6 +115,7 @@ python3 platform/new_project.py myproj --config my_config.json --preamble my_pre
 | `define <file>` | 1 check | Add definitions everyone can use |
 | `probe <file>`, `goals <file>` | probe | Run any Lean file, or show the proof state line by line |
 | `libsearch`, `loogle` | search | Mathlib search by description or by constants and patterns |
+| `decls <fragment>` | search | List every Mathlib declaration whose name contains a fragment (v9.3), e.g. `decls IsFlasque` |
 | `disprove <node> <file>` | 1 check | Prove a lemma false in Lean; it is withdrawn and its parent reopens for a new split |
 | `lesson <text>` | free | Share a Lean pitfall; a claim that a statement cannot be proved is kept private, not shown to teammates |
 

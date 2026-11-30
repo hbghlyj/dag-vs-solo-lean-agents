@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mini Prove2Me platform, v9.2 (v9.1 + a narrower doubt detector, and a private note at sketch time: a lesson is filed as a private doubt only when it says a statement cannot be proved or that the hypotheses do not reach it, or labels itself a doubt; topic words such as density, blocked or counterexample no longer count, and a lesson that says the objection is resolved or corrected is shared; the old detector hid correct routes and corrections; when a new lemma states none of the hypotheses of the node it splits but uses the same notions, the sketcher alone is told to check whether it needs one) — v9.1 (v9 + the re-route advice next to `disprove`, in the prompt and in the reply to a doubt) — v9 (v7.4.2 + checked doubts: `disprove <node> <file>` proves a lemma false in Lean, and the platform then withdraws it and reopens its parent; a doubt not backed by a disproof is not shown to teammates) — v7.4.2 (a sketch lemma whose statement does not elaborate on its own is rejected; in one run such a lemma, with a `by` block inside its statement, broke every later check) — v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
+"""Mini Prove2Me platform, v9.3 (v9.2 + `decls <fragment>`, which lists the Mathlib declarations whose name contains a fragment, because in the 2026 pilot runs agents re-proved or gave up on lemmas Mathlib already had; + a goal checkpoint refused in team mode now explains how to turn the file into a sketch, because two of the four team workers who quit without a check in those runs quit right after that refusal) — v9.2 (v9.1 + a narrower doubt detector, and a private note at sketch time: a lesson is filed as a private doubt only when it says a statement cannot be proved or that the hypotheses do not reach it, or labels itself a doubt; topic words such as density, blocked or counterexample no longer count, and a lesson that says the objection is resolved or corrected is shared; the old detector hid correct routes and corrections; when a new lemma states none of the hypotheses of the node it splits but uses the same notions, the sketcher alone is told to check whether it needs one) — v9.1 (v9 + the re-route advice next to `disprove`, in the prompt and in the reply to a doubt) — v9 (v7.4.2 + checked doubts: `disprove <node> <file>` proves a lemma false in Lean, and the platform then withdraws it and reopens its parent; a doubt not backed by a disproof is not shown to teammates) — v7.4.2 (a sketch lemma whose statement does not elaborate on its own is rejected; in one run such a lemma, with a `by` block inside its statement, broke every later check) — v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
 
 Agents pick their own work (frontier / claim / release, 10-minute leases), may add definitions
 (`define`, each with a description), describe every lemma (doc comment on each `axiom` of a sketch),
@@ -777,9 +777,13 @@ def checkpoint(aid, path):
         if n["verified"]: return print(f"Node [{nid}] is already VERIFIED.")
         if d["mode"] == "dag" and n.get("root") and not n["routes"]:
             # v7.1: in a team, a checkpointed goal leaves the other agents with nothing to claim. Split it first.
-            return print("REJECTED (no check used): in a team, split the goal with `sketch` first: state each gap as a lemma "
-                         "(`axiom name : statement` with a `/-- description -/`) so the other agents can claim them. "
-                         "`checkpoint` is for lemma nodes and for a goal that already has a sketch.")
+            return print("REJECTED (no check used): in a team, the goal is split with `sketch` before any checkpoint, so teammates get lemmas to claim. "
+                         "Turn this file into a sketch now; you do not need to know how to prove the lemmas:\n"
+                         " 1. Run `goals <file>` on it (one probe): it prints the exact goal at each `sorry`.\n"
+                         " 2. For each `sorry`, add above the theorem `/-- one-line description -/` and `axiom gap_name : <that goal as a closed ∀ statement>`, "
+                         "and replace the `sorry` with a use of `gap_name`.\n"
+                         " 3. Submit it with `sketch <file>`. The goal is then proved conditionally on those lemmas, and you or a teammate can claim each one.\n"
+                         "A lemma you cannot prove yet is the intended result of a sketch, not a reason to stop.")
         if a["used"] >= a["budget"]: return print("REJECTED: your checks for this claim are used up. `p2m release`, then `p2m next`.")
         if d["used"] >= d["cap"]: return print("REJECTED: the project's check budget is exhausted. Stop and report.")
         try: code = open(path).read()
@@ -1093,6 +1097,49 @@ def libsearch_cmd(aid, kind, q):
         log(run, {"kind": kind, "agent": aid, "text": q, "ok": True, "node": -1, "seq": 0}); save(run, d)
         print(text + f"\n(searches used {d['searches_used']}/{SEARCH_CAP})")
 
+# ---------------- v9.3: decls (list Mathlib declarations by name fragment) ----------------
+DECLS_LEAN = """open Lean Elab Command in
+elab "#p2m_decls " s:str : command => do
+  let env ← getEnv
+  let p := s.getString
+  let bad := #["._", "match_", "_proof_", ".proof_", ".eq_", "_sunfold", ".congr_simp", ".noConfusion", ".injEq", ".sizeOf_spec", ".brecOn", ".below", ".casesOn", ".recOn", "_def"]
+  let names := env.constants.toList.filterMap fun (n, _) =>
+    let t := n.toString
+    if (t.splitOn p).length > 1 && !n.isInternal && bad.all (fun b => (t.splitOn b).length == 1) then some t else none
+  let sorted := names.toArray.qsort (· < ·)
+  logInfo m!"P2MDECLS {sorted.size}\\n{String.intercalate "\\n" (sorted.toList.take 80)}"
+#p2m_decls "FRAG"
+"""
+
+def decls_cmd(aid, frag):
+    """v9.3: every Mathlib declaration (in the checker's own Mathlib) whose full name contains `frag`, e.g. `decls IsFlasque`.
+    In the pilot runs agents re-proved or gave up on lemmas Mathlib already had (IsFlasque.epi_of_shortExact,
+    of_shortExact_of_isFlasque₁₂, IsLocalSite.full_constantSheaf) because search by description did not surface them."""
+    run = get_agent(aid)
+    frag = frag.strip()
+    if len(frag) < 3 or not re.fullmatch(r"[\w.'₀₁₂₃₄₅₆₇₈₉]+", frag):
+        return print("Give one name fragment of at least 3 characters (letters, digits, `_`, `.`), e.g. `decls IsFlasque` or `decls constantSheafAdj`.")
+    cpath = f"{rd(run)}/search_cache.json"; key = f"decls|{frag}"
+    with Lock(run):
+        d = load(run)
+        cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
+        if key in cache: return print(cache[key] + f"\n(cached; searches used {d.get('searches_used', 0)}/{SEARCH_CAP})")
+        if d.get("searches_used", 0) >= SEARCH_CAP:
+            return print(f"REJECTED: the project's {SEARCH_CAP} library searches are used up. Use `probe` with `#check`.")
+    msgs, okb = axle(DECLS_LEAN.replace("FRAG", frag))
+    info = [t for k, _, _, t in msgs if k == "info" and "P2MDECLS" in t] if okb else []
+    if not info: return print(f"Checker problem, nothing charged: {_short(str(msgs), 200)}. Try again later.")
+    body = info[0].split("P2MDECLS", 1)[1].strip()
+    total, _, names = body.partition("\n")
+    text = (f"Mathlib declarations whose name contains `{frag}` ({total.strip()} found" + (", first 80 shown" if int(total.strip() or 0) > 80 else "") + "):\n"
+            + (names.strip() or "(none)") + "\nThese come from the checker's own Mathlib. Use `probe` with `#check @Name` to see a statement.")
+    with Lock(run):
+        d = load(run); d["searches_used"] = d.get("searches_used", 0) + 1
+        cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
+        cache[key] = text; json.dump(cache, open(cpath, "w"), ensure_ascii=False)
+        log(run, {"kind": "decls", "agent": aid, "text": frag, "ok": True, "node": -1, "seq": 0}); save(run, d)
+        print(text + f"\n(searches used {d['searches_used']}/{SEARCH_CAP})")
+
 def goals_cmd(aid, path):
     run = get_agent(aid)
     with Lock(run):
@@ -1245,11 +1292,11 @@ def assemble(run):
 def main():
     ap = argparse.ArgumentParser(prog="p2m")
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals", "checkpoint", "disprove"):
+    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals", "checkpoint", "disprove", "decls"):
         p = sp.add_parser(c); p.add_argument("--agent", required=True)
         if c in ("claim", "show", "disprove"): p.add_argument("node", type=int)
         if c in ("prove", "sketch", "define", "probe", "goals", "checkpoint", "disprove"): p.add_argument("file")
-        if c in ("lesson", "search", "libsearch", "loogle"): p.add_argument("text", nargs="+")
+        if c in ("lesson", "search", "libsearch", "loogle", "decls"): p.add_argument("text", nargs="+")
     ad = sp.add_parser("admin"); ad.add_argument("op"); ad.add_argument("args", nargs="*")
     a = ap.parse_args()
     if a.cmd == "admin":
@@ -1286,6 +1333,7 @@ def main():
     elif a.cmd == "goals": goals_cmd(a.agent, a.file)
     elif a.cmd == "checkpoint": checkpoint(a.agent, a.file)
     elif a.cmd == "disprove": disprove(a.agent, a.node, a.file)
+    elif a.cmd == "decls": decls_cmd(a.agent, " ".join(a.text))
     elif a.cmd in ("libsearch", "loogle"): libsearch_cmd(a.agent, a.cmd, " ".join(a.text))
 
 if __name__ == "__main__":
