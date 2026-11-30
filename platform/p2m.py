@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mini Prove2Me platform, v7.4.2 (a sketch lemma whose statement does not elaborate on its own is rejected; in one run such a lemma, with a `by` block inside its statement, broke every later check) — v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
+"""Mini Prove2Me platform, v9.1 (v9 + the re-route advice next to `disprove`, in the prompt and in the reply to a doubt) — v9 (v7.4.2 + checked doubts: `disprove <node> <file>` proves a lemma false in Lean, and the platform then withdraws it and reopens its parent; a doubt not backed by a disproof is not shown to teammates) — v7.4.2 (a sketch lemma whose statement does not elaborate on its own is rejected; in one run such a lemma, with a `by` block inside its statement, broke every later check) — v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
 
 Agents pick their own work (frontier / claim / release, 10-minute leases), may add definitions
 (`define`, each with a description), describe every lemma (doc comment on each `axiom` of a sketch),
@@ -318,7 +318,8 @@ def dependents(d, nid):
 def usable(d, nid):
     if d["mode"] == "direct": return []
     bad = dependents(d, nid) | {nid}
-    return [int(k) for k in sorted(d["nodes"], key=int) if int(k) not in bad and not d["nodes"][k].get("root")]
+    return [int(k) for k in sorted(d["nodes"], key=int) if int(k) not in bad and not d["nodes"][k].get("root")
+            and not d["nodes"][k].get("withdrawn")]
 def recompute(d):
     ch = True
     while ch:
@@ -372,15 +373,15 @@ def status_text(d, aid=None):
     les = lessons(run)
     L.append("\nLESSONS shared by agents in this project (read before writing Lean):")
     L += les if les else ["  (none yet)"]
-    dbt = doubts(run)
-    if dbt: L += ["\n" + DOUBT_NOTE] + dbt
+    if d.get("disproved_goal"): L.append(f"\nGOAL DISPROVED IN LEAN by {d['disproved_goal']['agent']} ({d['disproved_goal']['sub']}): the pinned statement is false.")
     if d["defs"]:
         L.append("\nDefinitions added by agents (usable in any statement or proof; `p2m defs` prints their code):")
         L += [f"  {', '.join(x['names'])} — {x['desc']}  ({x['by']})" for x in d["defs"]]
     L.append("\nNodes:")
     for k in sorted(d["nodes"], key=int):
         n = d["nodes"][k]
-        if n["verified"]: st = "VERIFIED"
+        if n.get("withdrawn"): st = f"REFUTED IN LEAN ({n['withdraw_reason']}); withdrawn, do not cite it"
+        elif n["verified"]: st = "VERIFIED"
         elif n["routes"]:
             st = "OPEN (proved conditionally; waiting on " + " | ".join(
                 ",".join(f"[{c}]" for c in r["children"] if not d["nodes"][str(c)]["verified"]) or "-" for r in n["routes"]) + ")"
@@ -507,6 +508,8 @@ def submit(kind, aid, path):
         for nm, t, ds, ln in axs:
             if nm in RESERVED: return print(f"REJECTED (no check used): lemma name `{nm}` is reserved.")
             k = node_by_name(d, nm)
+            if k is not None and d["nodes"][str(k)].get("withdrawn"):
+                return print(f"REJECTED (no check used): lemma `{nm}` was refuted in Lean ({d['nodes'][str(k)]['withdraw_reason']}). State a corrected lemma under a new name.")
             if k is not None:
                 if norm(d["nodes"][str(k)]["type"]) != norm(t):
                     return print(f"REJECTED (no check used): `{nm}` already names a different lemma in the DAG; rename yours.")
@@ -771,6 +774,7 @@ def is_blocked(d, k, seen=None):
 def pick_next(d):
     """(node, reason) for the most urgent claimable node, ('WAIT', msg) or ('DONE', msg)."""
     if roots_done(d): return "DONE", "All goals are VERIFIED. Stop and report."
+    if d.get("disproved_goal"): return "DONE", "A goal was DISPROVED in Lean: its pinned statement is false. Stop and report."
     if d["used"] >= d["cap"]: return "DONE", "The project's check budget is exhausted. Stop and report."
     need = needed_set(d); demand = {}
     for k, n in d["nodes"].items():
@@ -820,7 +824,7 @@ def next_cmd(aid):
     if par and not n.get("root") and (is_stuck(d2, pick) or doubts(run)):
         hand.append(f"  If you find this lemma false as stated (for example, a missing hypothesis), re-route instead of stopping: `claim {par[0]}` and `sketch` it again "
                     f"with a corrected lemma; node [{par[0]}] keeps its other routes and is verified as soon as any route is.")
-    if doubts(run): hand.append("  Earlier agents raised DOUBTS (unverified; see `status`). Check them yourself rather than trusting them.")
+    if n.get("reopened"): hand.append(f"  REOPENED: {n['reopened']}. Split this node again with `sketch`, using a corrected lemma.")
     print(f"ASSIGNED by `next`: node [{pick}] {n['name']} — {why}\n  statement: {one(n['type'])}"
           + (f"\n  description: {n['desc']}" if n.get("desc") else "")
           + ("\nHANDOFF from earlier agents:\n" + "\n".join(hand) if hand else "")
@@ -1007,10 +1011,12 @@ def add_lesson(aid, text):
     if not text: return print("Empty lesson ignored.")
     with Lock(run):
         if DOUBT_RE.search(full):   # v7.4.1: test the whole text, not only the stored prefix
-            with open(f"{rd(run)}/doubts.md", "a") as f: f.write(f"- {text}  ({aid})\n")
             log(run, {"agent": aid, "kind": "doubt", "text": text, "ok": True, "node": -1, "seq": 0})
-            return print("Recorded as a DOUBT (free), not as a Lean lesson: it questions whether a statement can be proved. Other agents see it marked as unverified.\n"
-                         "A sketched lemma can be false: if you are sure, re-route (`claim` its parent and `sketch` a corrected route; the parent keeps its other routes). "
+            return print("NOT SHARED: this reads as a doubt that a statement can be proved, and unchecked doubts are not shown to teammates "
+                         "(in earlier runs most were wrong, and teammates who read them gave up).\n"
+                         "If a lemma node is false, prove it: `disprove <node> <file>`, where the file defines `theorem disproof : ¬ (<statement exactly as status prints it>) := by ...` "
+                         "(a counterexample or a special case is enough; you may cite only VERIFIED nodes). If Lean accepts it, the lemma is withdrawn and its parent reopened for a new split.\n"
+                         "If you are sure a lemma is false but a disproof is out of reach (for example, it dropped a hypothesis the goal has), re-route instead of stopping: `claim` its parent and `sketch` the parent again with a corrected lemma (the parent keeps its other routes and is verified as soon as any route is).\n"
                          "A goal holds as stated: if your argument says a goal needs an extra hypothesis, one of its steps is wrong, so recheck it. Then keep working: run `next`.")
         les = lessons(run)
         if any(text.lower() in l.lower() for l in les): return print("Lesson already recorded.")
@@ -1018,6 +1024,61 @@ def add_lesson(aid, text):
         with open(f"{rd(run)}/lessons.md", "a") as f: f.write(f"- {text}  ({aid})\n")
         log(run, {"agent": aid, "kind": "lesson", "text": text, "ok": True, "node": -1, "seq": 0})
     print("Lesson recorded (free).")
+
+# ---------------- v9: disprove ----------------
+def disprove(aid, node, path):
+    run = get_agent(aid)
+    with Lock(run):
+        d = load(run); a = d["agents"][aid]; k = str(node)
+        if k not in d["nodes"]: return print(f"REJECTED: no node [{node}].")
+        n = d["nodes"][k]
+        if n["verified"]: return print(f"REJECTED: node [{node}] is VERIFIED, so it is true.")
+        if n.get("withdrawn"): return print(f"Node [{node}] is already refuted.")
+        if d["used"] >= d["cap"]: return print("REJECTED: the project's check budget is exhausted. Stop and report.")
+        try: code = open(path).read()
+        except Exception as e: return print(f"REJECTED (no check used): cannot read {path}: {e}")
+        for pat in FORBID:
+            if re.search(pat, code): return print(f"REJECTED (no check used): forbidden token matching /{pat}/.")
+        if re.search(r"^\s*axiom\b", code, re.M): return print("REJECTED (no check used): no `axiom` in a disproof.")
+        if not re.search(r"\btheorem\s+disproof\b", code): return print("REJECTED (no check used): the file must define `theorem disproof : ¬ (<statement>) := ...`.")
+        ver = [int(x) for x, m in d["nodes"].items() if m["verified"] and not m.get("root")]
+        d["used"] += 1; a["total"] = a.get("total", 0) + 1; a["probes_since_check"] = 0
+        seq = seqno(run); sub = f"subs/{seq:03d}_{aid}_disprove_n{node}.lean"; open(f"{rd(run)}/{sub}", "w").write(code)
+        ctx_lines = defs_code(run).split("\n") + [""] + [f"axiom {d['nodes'][str(x)]['name']} : {one(d['nodes'][str(x)]['type'])}" for x in ver]
+        head = PREAMBLE + "\n".join(ctx_lines) + "\n" + f"namespace D{node}\n"
+        cs = head.count("\n") + 1
+        text = head + code.rstrip() + f"\nend D{node}\ntheorem disproof_check_{node} : ¬ ({n['type']})\n  := @D{node}.disproof\n#print axioms disproof_check_{node}\n"
+        save(run, d)
+    msgs, okb = axle(text)
+    with Lock(run):
+        d = load(run); n = d["nodes"][k]
+        if not okb:
+            d["used"] -= 1; save(run, d); return print(f"Backend problem, no check charged: {msgs}. Wait a minute and retry.")
+        used = axioms_of(msgs, f"disproof_check_{node}")
+        allowed = STD_AXIOMS | {d["nodes"][str(x)]["name"] for x in ver}
+        ok = not has_error(msgs) and used is not None and used <= allowed
+        log(run, {"seq": seq, "agent": aid, "node": node, "kind": "disprove", "sub": sub, "ok": ok})
+        if not ok:
+            save(run, d)
+            return print(f"FAILED ✗ disproof of node [{node}] not accepted:\n" + fmt(msgs, cs, code.count("\n") + 1, None, "disproof", "")
+                         + f"\nProject checks: {d['used']}/{d['cap']}.")
+        reason = f"disproved in Lean by {aid}, {sub}"
+        if n.get("root"):
+            d["disproved_goal"] = {"node": node, "agent": aid, "sub": sub}; save(run, d)
+            return print(f"DISPROVED ✓ goal [{node}]: its pinned statement is false. The run is over; report this.")
+        n["withdrawn"] = True; n["withdraw_reason"] = reason; reopened = []
+        for pk, pn in d["nodes"].items():
+            before = len(pn["routes"])
+            pn["routes"] = [r for r in pn["routes"] if node not in r["children"]]
+            if node in pn.get("tdeps", []): pn["tdeps"] = [t for t in pn["tdeps"] if t != node]
+            if len(pn["routes"]) < before:
+                if not pn["routes"]: pn["reopened"] = f"lemma [{node}] {n['name']} was disproved in Lean ({sub})"
+                reopened.append(int(pk))
+        c = d["claims"].pop(k, None)
+        if c and c["agent"] in d["agents"] and d["agents"][c["agent"]].get("node") == node: d["agents"][c["agent"]]["node"] = None
+        recompute(d); save(run, d)
+        with open(f"{rd(run)}/lessons.md", "a") as f: f.write(f"- Lean REFUTED lemma [{node}] {n['name']} ({sub}); it is withdrawn and node(s) {reopened} reopened.  (platform)\n")
+    print(f"DISPROVED ✓ node [{node}] {n['name']}. It is withdrawn; routes citing it were removed from node(s) {reopened}, and a node left with no route is open again for a new split.")
 
 def assemble(run):
     d = load(run); recompute(d)
@@ -1046,10 +1107,10 @@ def assemble(run):
 def main():
     ap = argparse.ArgumentParser(prog="p2m")
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals", "checkpoint"):
+    for c in ("status", "prove", "sketch", "define", "lesson", "frontier", "claim", "release", "search", "show", "defs", "next", "probe", "libsearch", "loogle", "goals", "checkpoint", "disprove"):
         p = sp.add_parser(c); p.add_argument("--agent", required=True)
-        if c in ("prove", "sketch", "define", "probe", "goals", "checkpoint"): p.add_argument("file")
-        if c in ("claim", "show"): p.add_argument("node", type=int)
+        if c in ("claim", "show", "disprove"): p.add_argument("node", type=int)
+        if c in ("prove", "sketch", "define", "probe", "goals", "checkpoint", "disprove"): p.add_argument("file")
         if c in ("lesson", "search", "libsearch", "loogle"): p.add_argument("text", nargs="+")
     ad = sp.add_parser("admin"); ad.add_argument("op"); ad.add_argument("args", nargs="*")
     a = ap.parse_args()
@@ -1086,6 +1147,7 @@ def main():
     elif a.cmd == "probe": probe_cmd(a.agent, a.file)
     elif a.cmd == "goals": goals_cmd(a.agent, a.file)
     elif a.cmd == "checkpoint": checkpoint(a.agent, a.file)
+    elif a.cmd == "disprove": disprove(a.agent, a.node, a.file)
     elif a.cmd in ("libsearch", "loogle"): libsearch_cmd(a.agent, a.cmd, " ".join(a.text))
 
 if __name__ == "__main__":

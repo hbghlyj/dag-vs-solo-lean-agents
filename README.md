@@ -13,6 +13,7 @@ The setup below is the one recommended by our experiments ([PAPER.md](PAPER.md))
 
 ## Recommended setup
 
+- **Platform:** v9.1, the current [`platform/p2m.py`](platform/p2m.py). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
 - **Team:** 3 worker agents.
 - **Replacements:** when an agent stops before the goal is verified, start a new one in its place. We allowed up to 5 replacements; agents that stop early are cheap.
 - **Effort:** medium.
@@ -107,14 +108,15 @@ python3 platform/new_project.py myproj --config my_config.json --preamble my_pre
 | Command | Cost | What it does |
 | --- | --- | --- |
 | `next` | free | Claim the most urgent open node, or say WAIT or DONE |
-| `status`, `frontier`, `show`, `defs`, `search` | free | Lessons, doubts, the graph, citable lemmas, accepted proofs |
+| `status`, `frontier`, `show`, `defs`, `search` | free | Lessons, the graph, citable lemmas, accepted proofs |
 | `prove <file>` | 1 check | Prove the claimed node |
 | `sketch <file>` | 1 check | Split the node into lemmas (stated as `axiom`s), each a new node |
 | `checkpoint <file>` | 1 check | Save a partial proof with `sorry` gaps for the next agent |
 | `define <file>` | 1 check | Add definitions everyone can use |
 | `probe <file>`, `goals <file>` | probe | Run any Lean file, or show the proof state line by line |
 | `libsearch`, `loogle` | search | Mathlib search by description or by constants and patterns |
-| `lesson <text>` | free | Share a Lean pitfall; a claim that a statement cannot be proved is filed separately as a doubt |
+| `disprove <node> <file>` | 1 check | Prove a lemma false in Lean; it is withdrawn and its parent reopens for a new split |
+| `lesson <text>` | free | Share a Lean pitfall; a claim that a statement cannot be proved is kept private, not shown to teammates |
 
 ## Limits
 
