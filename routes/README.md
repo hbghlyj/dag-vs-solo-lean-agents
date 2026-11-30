@@ -7,3 +7,4 @@ One page per theorem. Each page compares the routes the verified proofs take and
 | Hⁿ⁺¹(X, j_*(𝓕\|U)) = 0 for a member U of a Leray cover of a space of dimension n + 1 (the main target) | [`lean/Statement.lean`](../lean/Statement.lean) | many: framing, platform, lead and doubt experiments, with and without the outline | [pushrestrict.md](pushrestrict.md) |
 | Target B: pushforwards of constant sheaves on V and on closure V agree (PAPER §6.7) | [`lean/StatementB.lean`](../lean/StatementB.lean) | BS1, BT2 | [target-b.md](target-b.md) |
 | Contractible space: H⁰ = A and Hᵠ = 0 for q ≥ 1, given homotopy-invariant pullbacks (2026 pilot) | [`lean/StatementContractible.lean`](../lean/StatementContractible.lean) | P01, P02 | [contractible.md](contractible.md) |
+| Flasque sheaves on a compact space are acyclic (2026 pilot) | [`lean/StatementFlasque.lean`](../lean/StatementFlasque.lean) | Q02 | [flasque.md](flasque.md) |
