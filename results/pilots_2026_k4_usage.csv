@@ -1,0 +1,9 @@
+agent,run,arm,tokens,tool_uses,duration_ms,notes
+T01x,T01,team-v93-K4,149933,24,325384,"4 checks; sketched [0] and [1]; found [5] [7] [8] false without W <= iSup V (correct doubt, kept private); re-sketched [1] with _top versions; proved cechEps_mono_top"
+T02w,T02,team-v93-K4,206335,44,716092,"7 checks; sketched [0] [1] [5] [11]; proved altD_aug_zero, cechA2_cons_strictMono, cechA2_restrict_cocycle; released cechA2_glue twice"
+T02z,T02,team-v93-K4,201780,42,760564,"5 checks; sketched the induction [2] into [13]-[18]; proved [13] [14]; stopped on cechA2_link_exists"
+T01y,T01,team-v93-K4,355513,28,1672360,"2 checks; proved step2_all_degrees directly (local reducible AltCochain)"
+T01w,T01,team-v93-K4,171878,47,1943293,"3 checks; proved cechSeq_exact_top; sketched [2] into [13] [14]; proved T02_link_cocycle"
+T02y,T02,team-v93-K4,167262,54,1945545,"proved finite_subcover, cech_surj_to_coboundary, cechEps_inj, cechA2_glue; drafted cech_locally_onto"
+T02x,T02,team-v93-K4,102632,70,2002376,"proved altD_restrict_zero, cechEps_exact_on_sections, cechA2_link_exists; submitted T02y's cech_locally_onto draft"
+T01z,T01,team-v93-K4,192235,79,2078146,"13 checks; proved finite_subcover, restrict_altD_zero, cechEps_delta_zero, cech_top_section, cechDelta_epi_top, T02_extend; disproved cechEps_mono in Lean"

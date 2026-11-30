@@ -9,6 +9,6 @@ One page per theorem. Each page compares the routes the verified proofs take and
 | Contractible space: H⁰ = A and Hᵠ = 0 for q ≥ 1, given homotopy-invariant pullbacks (2026 pilot) | [`lean/StatementContractible.lean`](../lean/StatementContractible.lean) | P01, P02 | [contractible.md](contractible.md) |
 | Flasque sheaves on a compact space are acyclic (2026 pilot) | [`lean/StatementFlasque.lean`](../lean/StatementFlasque.lean) | Q02 | [flasque.md](flasque.md) |
 | Čech induction: Ȟ¹ = 0 for every finite family ⇒ all higher alternating Čech cohomology vanishes (2026 pilot) | [`lean/StatementCechInduction.lean`](../lean/StatementCechInduction.lean) | R01, R02 | [cech-induction.md](cech-induction.md) |
-| Čech chain: surjectivity on sections over every open ⇒ Čech-acyclic on a compact space (2026 pilot, version K3) | [`lean/StatementCechChain.lean`](../lean/StatementCechChain.lean) | V01, V02 | [cech-chain.md](cech-chain.md) |
+| Čech chain: surjectivity on sections over every open ⇒ Čech-acyclic on a compact space (2026 pilot, versions K3 and K4) | [`lean/StatementCechChain.lean`](../lean/StatementCechChain.lean), [`lean/StatementCechChainK4.lean`](../lean/StatementCechChainK4.lean) | V01, V02 (K3); T01, T02 (K4) | [cech-chain.md](cech-chain.md) |
 
 The four 2026 pilot targets are summarized in [PAPER.md §6.13](../PAPER.md#613-pilots-on-new-targets-2026), with per-run numbers in [`results/pilots_2026.csv`](../results/pilots_2026.csv).

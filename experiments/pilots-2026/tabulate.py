@@ -3,13 +3,13 @@
 Usage: python3 tabulate.py <exp_dir> <out_dir>
 Reads <exp_dir>/runs.tsv and each run's runs/<RUN>/log.jsonl and dag.json;
 writes pilots_2026.csv (one row per run) and pilots_2026_agents.csv (one row per agent).
-Token counts were not recorded for these pilots.
+Token counts were recorded only for the K4 runs (usage_K4.csv).
 """
 import csv, glob, json, os, sys
 
 TARGET = {'M': 'contractible (homotopy-invariant pullbacks given)', 'N': 'contractible, as asked',
           'G': 'flasque on compact', 'A': 'Cech induction', 'K': 'Cech chain v1',
-          'K2': 'Cech chain v2', 'K3': 'Cech chain v3'}
+          'K2': 'Cech chain v2', 'K3': 'Cech chain v3', 'K4': 'Cech chain v4 (cocycle sheaf, no cokernel)'}
 CHECK_KINDS = ('prove', 'sketch', 'checkpoint', 'disprove')
 
 
@@ -17,7 +17,7 @@ def main(exp, out):
     runs = []
     for ln in open(os.path.join(exp, 'runs.tsv')):
         run, arm, agents = ln.rstrip('\n').split('\t')
-        if run[0] in 'MNGPQRSUV' and '-' in arm:
+        if run[0] in 'MNGPQRSUVT' and '-' in arm:
             runs.append((run, arm, agents.split()))
     rows, arows = [], []
     for run, arm, agents in runs:

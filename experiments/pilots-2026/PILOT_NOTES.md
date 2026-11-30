@@ -166,3 +166,39 @@ Typechecks on AXLE; platform probe OK (smoke run moved to runs_cancelled/Z99). T
   re-route (h1_sections2, proved by V02z) after V02y's private, correct doubt about h1_sections. Checks: V02z 9, V02x 8, V02y 6, V02w 4.
 - K3 team pilot: 2/2.
 ## Chain series summary: K (hints v1, v9.2) 0/2 → K2 (Čech 0-cochain sheaf in preamble, hints v2, v9.3) 0/2 → K3 (+ cechEps_mono, cechEps_ker, hints v3) 2/2.
+
+# Target K4 = K, version 4 (the user's request, 2026-11-30: avoid the cokernel by using 𝒵¹ = Ker(𝒞¹ → 𝒞²))
+- What changed and why: Step 1 now runs through the short exact sequence 0 → I|_W → 𝒞⁰ → 𝒵¹ → 0 instead of gluing sections of a cokernel.
+  * Hypothesis restated in short-exact-sequence form (equivalent; checked: K4 follows from the verified K3 proof V01 in 6 lines, k4_from_k3,
+    standard axioms). So the pinned statement changes for the first time in the K series.
+  * Preamble (preamble_K4.lean, 370 lines, compiles): the sheafified Čech complex 𝒞^p(U) := AltCochain I (U ⊓ V) p (cechC, proved a sheaf),
+    𝒵¹ := ker altD on 𝒞¹ (cechZ1, proved a sheaf as a kernel), δ∘δ = 0 in degree 0 (altD_altD_zero), ε (cechEps) and δ⁰ (cechDelta) on W,
+    and three general sheaf facts, proved: sheaf_mono_of_injective, sheaf_exact_of_sections, sheaf_epi_of_locally_surjective.
+    Not given (left to the agents): (E1) ε injective on sections, (E2) exact in the middle on sections, (E3) δ⁰ locally onto, and the
+    transport from the family W ⊓ V to V. Why the general facts are given: in K2 every Step 1 attempt stalled on category-theory plumbing
+    (mono, kernel on sections); giving route-independent plumbing makes K4 test the Čech-specific mathematics of the 𝒵¹ route.
+  * Checked privately: the last step of Step 1 (δ⁰ onto over W ⇒ Ȟ¹(V) = 0, via image_top_eq and a subst lemma on families) is 10 lines.
+  * Hints v4 (outline_K4.txt): Step 1 (a)–(e) through 𝒵¹; Steps 2 and 3 unchanged from v3.
+  * Compared with K3: F2 (kernel of the cokernel map on sections) and the gluing in the cokernel are gone; F1 is now E1 and not given.
+    Compared with K2 (0/2): same kind of support (constructions given, no Čech facts proved) plus general sheaf plumbing.
+- Platform v9.3, 4 workers per team, framing S, no replacements, medium. Runs T01, T02 (W0x names were taken). Device bridge: not connected.
+- Launched T01, T02: 2026-11-30T20:42:30Z
+- K4 RESULT: 2/2. Both assembled proofs FINAL OK on AXLE, standard axioms only.
+  T01: 34.8 min, 22 checks, 15 nodes (12 verified, 1 withdrawn by disproof, 2 abandoned false), 1517 lines.
+  T02: 32.7 min, 31 checks, 19 nodes (all verified), 1552 lines. No worker ended without a check (0/8).
+- Step 1 through 𝒵¹ was done entirely by the agents: T01 verified at 21.1 min, T02 at 27.0 min. Step 1 node code: 467 and 524 lines
+  (K3: 446 and 460, with F1 and F2 given). Largest piece in both runs: δ⁰ locally onto (E3), 231 and 269 lines; then exactness on
+  sections (E2), 157 and 142 lines; ε injective (E1), 20 and 23 lines.
+  Step 2 was the last to close in both runs (T01 28.2 / 34.8 min, T02 32.7 min), as in K3.
+- Doubts: 2, both in T01, both correct, both kept private by the v9.2 detector, both by agents who then fixed the problem themselves.
+  T01x's own sketch of Step 1 stated cechEps_mono, cechSeq_exact and cechDelta_epi for every open W, dropping W ≤ ⨆ V. T01x noticed,
+  filed the doubt, and re-sketched Step 1 with _top versions (W := ⨆ V). T01z filed the same doubt for cechDelta_epi and DISPROVED
+  cechEps_mono in Lean (subs/049_T01z_disprove_n5.lean: a point, a skyscraper sheaf with stalk ULift ℤ, the empty family): the second
+  accepted disproof in all runs, and the first by a worker (the other: the lead in K02, same counterexample pattern). The sketch note
+  did not fire on these lemmas.
+- T01y proved Step 2 in one node with `set_option allowUnsafeReducibility true` and `attribute [local reducible] AltCochain` in its file;
+  the assembled proof still compiles against the pinned statement with standard axioms.
+- decls: 3 calls (all T01z). No agent reported a banned tool call. Tokens per agent: usage_K4.csv (total 1,547,568 for 8 agents).
+- Provability check (before the pilot): K4 follows from the verified K3 theorem (V01) by
+    hSES W F (cokernel i) i (cokernel.π i) (cokernel.condition i)
+      (ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel i)) inferInstance inferInstance)
