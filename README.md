@@ -13,7 +13,7 @@ The setup below is the one recommended by our experiments ([PAPER.md](PAPER.md))
 
 ## Recommended setup
 
-- **Platform:** v9.1, the current [`platform/p2m.py`](platform/p2m.py). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
+- **Platform:** v9.2, the current [`platform/p2m.py`](platform/p2m.py): v9.1, the setup we tested, with a narrower doubt detector and a private sketch-time note on lemmas that may have dropped a hypothesis (neither tested in a comparison; see PAPER §6.12). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
 - **Team:** 3 worker agents.
 - **Replacements:** when an agent stops before the goal is verified, start a new one in its place. We allowed up to 5 replacements; agents that stop early are cheap.
 - **Effort:** medium.
@@ -110,7 +110,7 @@ python3 platform/new_project.py myproj --config my_config.json --preamble my_pre
 | `next` | free | Claim the most urgent open node, or say WAIT or DONE |
 | `status`, `frontier`, `show`, `defs`, `search` | free | Lessons, the graph, citable lemmas, accepted proofs |
 | `prove <file>` | 1 check | Prove the claimed node |
-| `sketch <file>` | 1 check | Split the node into lemmas (stated as `axiom`s), each a new node |
+| `sketch <file>` | 1 check | Split the node into lemmas (stated as `axiom`s), each a new node. If a new lemma states none of the node's hypotheses but uses the same notions, only the sketcher is told to check whether it needs one |
 | `checkpoint <file>` | 1 check | Save a partial proof with `sorry` gaps for the next agent |
 | `define <file>` | 1 check | Add definitions everyone can use |
 | `probe <file>`, `goals <file>` | probe | Run any Lean file, or show the proof state line by line |

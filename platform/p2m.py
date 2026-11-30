@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mini Prove2Me platform, v9.1 (v9 + the re-route advice next to `disprove`, in the prompt and in the reply to a doubt) — v9 (v7.4.2 + checked doubts: `disprove <node> <file>` proves a lemma false in Lean, and the platform then withdraws it and reopens its parent; a doubt not backed by a disproof is not shown to teammates) — v7.4.2 (a sketch lemma whose statement does not elaborate on its own is rejected; in one run such a lemma, with a `by` block inside its statement, broke every later check) — v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
+"""Mini Prove2Me platform, v9.2 (v9.1 + a narrower doubt detector, and a private note at sketch time: a lesson is filed as a private doubt only when it says a statement cannot be proved or that the hypotheses do not reach it, or labels itself a doubt; topic words such as density, blocked or counterexample no longer count, and a lesson that says the objection is resolved or corrected is shared; the old detector hid correct routes and corrections; when a new lemma states none of the hypotheses of the node it splits but uses the same notions, the sketcher alone is told to check whether it needs one) — v9.1 (v9 + the re-route advice next to `disprove`, in the prompt and in the reply to a doubt) — v9 (v7.4.2 + checked doubts: `disprove <node> <file>` proves a lemma false in Lean, and the platform then withdraws it and reopens its parent; a doubt not backed by a disproof is not shown to teammates) — v7.4.2 (a sketch lemma whose statement does not elaborate on its own is rejected; in one run such a lemma, with a `by` block inside its statement, broke every later check) — v7.4.1 (v7.4 with doubts detected on the whole lesson text, not only its stored prefix) — v7.4 (v7.3 + doubts: a lesson that says a statement cannot be proved is filed as an unverified DOUBT, shown apart from the Lean lessons with a note on re-routing; the handoff for a stuck lemma names its parent for re-routing) — v7.3 (v7.2 + default probe budget 120 per project: on the harder target, 60 probes ran out). v7.2 = (v7.1 + a sketch lemma must be a proposition; data must come from `define`). v7.1 = (v7 + in team mode the goal must be sketched before it can be checkpointed, so teammates get lemmas to claim). v7 = (v6 + no automatic re-routing: `next` sends agents to stuck lemmas with the earlier attempts, checkpoints and lessons; + `checkpoint`: a real check that accepts `sorry`, lists each remaining gap with its goal, and is shown to the next agent; the commit rule accepts it). v6 = (v5 + `goals`: proof states per line via AXLE extract_proof_states; + commit rule: at most COMMIT_EVERY probes between real checks). v5 = (v4 + `libsearch`/`loogle`: Mathlib search through LeanSearch and Loogle; + `probe`: free-standing Lean runs from a separate budget; + `next`: a pull scheduler that claims the most urgent node for the agent and re-routes around stuck lemmas). v4 = (v3 + alternative routes: a conditionally proved node can be claimed again and given another proof; it is verified as soon as any one of its proofs has all its lemmas verified).
 
 Agents pick their own work (frontier / claim / release, 10-minute leases), may add definitions
 (`define`, each with a description), describe every lemma (doc comment on each `axiom` of a sketch),
@@ -352,7 +352,131 @@ def lessons(run):
 def one(t): return " ".join(t.split())
 
 # v7.4: lessons that question whether a statement can be proved are filed as doubts, apart from the Lean lessons
-DOUBT_RE = re.compile(r"cannot be (proved|proven|closed|shown)|can't be (proved|proven|closed)|not provable|unprovable|\bis false\b|may be false|might be false|looks false|counterexample|\bblocked\b|\bdensity\b|\bdense\b|missing hypothes|(needs?|requires?|add|adding) (an? |the )?(extra |additional |missing |new )?hypothes|statement (is|must|should|would|needs?)[^.]{0,30}chang|unless the statement|cannot be applied|does not apply|applies only (if|when)|only applies (if|when)|\bunresolved\b|no (route|way) (past|around)|did not find a (route|way)|doesn't apply|not justified", re.I)
+# v9.2 doubt detector: a lesson is a doubt when it claims that a statement cannot be proved, or that the goal's
+# hypotheses do not reach it (including the self-label "doubt"), unless it also says the objection is resolved.
+# Topic words alone (density, dense, blocked, counterexample, unresolved) no longer count.
+DOUBT_RE = re.compile(
+    r"cannot be (proved|proven|closed|shown|derived)|can'?t be (proved|proven|closed|shown|derived)|not (provable|derivable)|unprovable"
+    r"|\b(is|are) false\b|(may|might) be false|looks false|not (true|valid) as stated|does not follow from"
+    r"|missing hypothes|(needs?|requires?|lacks?|add|adding|omits?) (an? |the )?(extra |additional |missing |new )?hypothes"
+    r"|statement (is|must|should|would|needs?)[^.]{0,30}chang|unless the statement|no (route|way) (past|around)"
+    r"|hypothes\w*[^.]{0,120}(does not|doesn't|cannot be|can'?t be|only) appl|hypothes\w*[^.]{0,120}appl(y|ies) only (if|when)"
+    r"|\b(needs?|needed|requires?|required|unless|only if|only when|not given|not assumed)\b[^.]{0,50}\b(dense|density|nowhere dense)\b"
+    r"|\bdens(e|ity)\b[^.]{0,40}\b(is needed|is required|not (given|assumed))"
+    r"|(need not|needn't|may not|might not|not necessarily|does not) (be |have )?(an? )?(empty interior|nowhere dense|dense|empty)"
+    r"|non-?empty interior|interior (is |may be |can be )?non-?empty|(can|may|might|could) have (an? )?(non-?empty )?interior"
+    r"|\bU (is |be |being )?dense\b|\bdense U\b"
+    r"|(goal|hypothes\w*|statement)[^.]{0,30}(do|does|did) not (give|provide|imply)"
+    r"|\b(has|have|with) no ([\w-]+ )?(or [\w-]+ )?hypothes"
+    r"|(false|wrong|\bnot\b|lacks?|cannot|can'?t|fails?)[^.]{0,40}\bas stated|\bas stated[^.]{0,20}(is false|lacks|fails|cannot|can'?t|is wrong|needs)"
+    r"|^\W*doubt\b|\bdoubt (on|about|from|for|in)\b|\(doubt\b", re.I)
+RESOLVED_RE = re.compile(
+    r"\b(is|are|isn't|is not) (not )?needed\b|\bnot needed\b|\bno density\b|density-free|without (density|U dense|assuming)"
+    r"|\bresolv(e|es|ed|ing)\b|\bcorrection to\b|\b(is|was) refuted\b|\brefutes\b|\bthe fix\b|\bfix:|\bgap fix\b"
+    r"|\bas stated is true\b|\b(gap|doubt) (is |was )?(closed|answered|wrong)\b|\bcloses the (gap|doubt)\b|\bthe doubt that\b", re.I)
+
+
+def is_doubt(text):
+    return bool(DOUBT_RE.search(text)) and not RESOLVED_RE.search(text)
+
+# ---------------- v9.2: sketch-time hypothesis note (shown only to the sketcher) ----------------
+
+HN_OPEN, HN_CLOSE = "([{⟨⦃", ")]}⟩⦄"
+HN_REL = re.compile(r"=|≠|≤|≥|<|>|∈|∉|↔|∧|∨|¬|∀|∃|\bSubsingleton\b|\bIsZero\b|\bIsClosed\b|\bIsOpen\b|\bNonempty\b")
+HN_NAME = re.compile(r"[^\W\d][\w'!?]*(?:\.[\w'!?]+)*")
+HN_DEG = re.compile(r"\b\w+ \+ \d+\b")
+
+
+def _split_top(s, sep):
+    """Split s at occurrences of sep that are not inside brackets."""
+    out, depth, cur, i = [], 0, [], 0
+    while i < len(s):
+        ch = s[i]
+        if ch in HN_OPEN: depth += 1
+        elif ch in HN_CLOSE: depth -= 1
+        if depth == 0 and s.startswith(sep, i):
+            out.append("".join(cur)); cur = []; i += len(sep); continue
+        cur.append(ch); i += 1
+    out.append("".join(cur))
+    return [p.strip() for p in out]
+
+
+def _strip_parens(s):
+    s = s.strip()
+    while s[:1] == "(" and s[-1:] == ")":
+        depth = 0
+        for i, ch in enumerate(s):
+            if ch in HN_OPEN: depth += 1
+            elif ch in HN_CLOSE: depth -= 1
+            if depth == 0 and i < len(s) - 1: return s   # the first "(" closes before the end
+        s = s[1:-1].strip()
+    return s
+
+
+def _binders(b):
+    """Binder groups of '∀ (x y : T) {z : U} [I] ...' -> list of (names, type)."""
+    out, depth, start = [], 0, None
+    for i, ch in enumerate(b):
+        if ch in HN_OPEN:
+            if depth == 0: start = i
+            depth += 1
+        elif ch in HN_CLOSE:
+            depth -= 1
+            if depth == 0 and start is not None:
+                grp = b[start + 1:i]
+                if " : " in grp:
+                    names, typ = grp.split(" : ", 1)
+                else:
+                    names, typ = "", grp
+                out.append((names.split(), typ.strip()))
+    return out
+
+
+def hypotheses(stmt):
+    """Top-level hypotheses of a ∀-telescope statement, and the 'ambient' tokens of its data binders."""
+    stmt = " ".join(stmt.split())
+    pieces = _split_top(stmt, " → ")
+    hyps, ambient = [], set()
+
+    def take_binders(part):
+        part = part.strip()
+        if not part.startswith("∀"): return part
+        segs = _split_top(part, ", ")
+        bind, rest = segs[0][1:], ", ".join(segs[1:])
+        for names, typ in _binders(bind):
+            if names and HN_REL.search(typ):
+                hyps.append(typ)            # a named hypothesis binder
+            else:
+                ambient.update(names); ambient.update(HN_NAME.findall(typ))
+        return take_binders(rest) if rest.startswith("∀") else rest
+
+    for p in pieces[:-1]:
+        prem = take_binders(p)
+        if prem: hyps.append(_strip_parens(prem))
+    take_binders(pieces[-1])
+    return hyps, ambient
+
+
+def _tokens(s):
+    return {t for t in HN_NAME.findall(s) if len(t) >= 3}
+
+
+def missing_hypotheses(parent_stmt, lemma_stmt, only_if_none=True, frac=0.5):
+    """v9.2 sketch-time note: hypotheses of the parent that a new lemma seems to need (it uses at least half of a hypothesis's
+    own constants) but does not state. By default it reports only lemmas that state none of the parent's hypotheses: on the
+    451 sketched lemmas of the comparison runs this flags 64, including both known lemmas that were false for this reason."""
+    hyps, ambient = hypotheses(parent_stmt)
+    lem_tok, lem_deg = _tokens(lemma_stmt), set(HN_DEG.findall(" ".join(lemma_stmt.split())))
+    out, stated_any = [], False
+    for h in hyps:
+        dist = _tokens(h) - ambient
+        if not dist: continue
+        degs = set(HN_DEG.findall(h))
+        relevant = bool(dist & lem_tok) and len(dist & lem_tok) >= frac * len(dist)
+        stated = dist <= lem_tok and degs <= lem_deg
+        stated_any |= stated
+        if relevant and not stated: out.append(h)
+    return [] if (only_if_none and stated_any) else out
 DOUBT_NOTE = ("DOUBTS raised by agents (unverified opinions that a statement cannot be proved; Lean has not checked them). "
               "A sketched lemma can be false or miss a hypothesis: re-route around it by claiming its parent and sketching a corrected route. "
               "Goal statements were pinned by the author and hold as stated: a doubt that implies a goal needs an extra hypothesis has a wrong step.")
@@ -597,6 +721,20 @@ def submit(kind, aid, path):
                       + ". It becomes VERIFIED automatically once those are proved.")
             undescribed = [nm for nm, _, ds, _ in new_axs if not ds]
             if undescribed: print("Note: add a `/-- description -/` above each lemma next time: " + ", ".join(undescribed))
+            try:   # v9.2: private note on lemmas that state none of the parent's hypotheses but use the same notions
+                phyps = hypotheses(n["type"])[0]; flags = {}
+                for cid in new_ids:
+                    miss = missing_hypotheses(n["type"], d["nodes"][str(cid)]["type"])
+                    if miss: flags[d["nodes"][str(cid)]["name"]] = [phyps.index(m) + 1 for m in miss]
+            except Exception: flags = {}
+            if flags and not n["verified"]:
+                rec["hyp_note"] = flags
+                print(f"CHECK (only you see this): node [{nid}] has hypotheses that these new lemmas do not state, although they use the same notions:")
+                for nm, idx in flags.items(): print(f"  `{nm}` states none of node [{nid}]'s hypotheses; it uses the notions of " + ", ".join(f"({i})" for i in idx))
+                for i, hy in enumerate(phyps, 1):
+                    if any(i in v for v in flags.values()): print(f"  ({i}) {hy[:200]}{'...' if len(hy) > 200 else ''}")
+                print(f"If a lemma's proof needs one of these, the lemma is false as stated. Fix it now: `claim {nid}` and `sketch` it again with the hypothesis "
+                      f"added to that lemma (node [{nid}] has it, so it can pass it on; the old route stays). A lemma that is true without them needs nothing.")
         log(run, rec); save(run, d)
         print(f"Checks used on this claim: {a['used']}/{a['budget']}. Project checks: {d['used']}/{d['cap']}. Goals verified: {sum(d['nodes'][str(i)]['verified'] for i in range(len(ROOTS)))}/{len(ROOTS)}.")
 
@@ -1010,7 +1148,7 @@ def add_lesson(aid, text):
     full = " ".join(text.split()); text = full[:MAX_LESSON_LEN]
     if not text: return print("Empty lesson ignored.")
     with Lock(run):
-        if DOUBT_RE.search(full):   # v7.4.1: test the whole text, not only the stored prefix
+        if is_doubt(full):   # v7.4.1: test the whole text, not only the stored prefix; v9.2: narrower test
             log(run, {"agent": aid, "kind": "doubt", "text": text, "ok": True, "node": -1, "seq": 0})
             return print("NOT SHARED: this reads as a doubt that a statement can be proved, and unchecked doubts are not shown to teammates "
                          "(in earlier runs most were wrong, and teammates who read them gave up).\n"
