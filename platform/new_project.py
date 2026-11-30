@@ -39,6 +39,10 @@ def main():
     ap.add_argument("dir"); ap.add_argument("--config", required=True); ap.add_argument("--preamble", required=True)
     ap.add_argument("--agents", type=int, default=3); ap.add_argument("--goal-text"); ap.add_argument("--record")
     ap.add_argument("--checks", type=int, default=200); ap.add_argument("--probes", type=int, default=120); ap.add_argument("--searches", type=int, default=40)
+    ap.add_argument("--backend", choices=["axle", "kimina"], default="axle",
+                    help="where compile checks run: AXLE (cloud, default) or a self-hosted Kimina Lean Server")
+    ap.add_argument("--kimina-url", default="http://localhost:8000",
+                    help="the Kimina server's address (with --backend kimina); an API key, if any, comes from P2M_KIMINA_API_KEY in your environment")
     a = ap.parse_args()
     rundir = os.path.abspath(a.dir); name = os.path.basename(rundir)
     if os.path.exists(f"{rundir}/runs"): sys.exit(f"{rundir} already holds a project.")
@@ -46,7 +50,8 @@ def main():
     if not cfg.get("roots"): sys.exit("CONFIG needs a non-empty \"roots\" list of {\"name\", \"type\", \"desc\"}.")
     os.makedirs(rundir, exist_ok=True)
     shutil.copy(f"{HERE}/p2m.py", f"{rundir}/p2m.py"); shutil.copy(a.config, f"{rundir}/config.json"); shutil.copy(a.preamble, f"{rundir}/preamble.lean")
-    open(f"{rundir}/p2m", "w").write(f'#!/bin/bash\nP2M_PROBE_CAP={a.probes} P2M_SEARCH_CAP={a.searches} exec python3 -I {rundir}/p2m.py "$@"\n')
+    be = f" P2M_BACKEND=kimina P2M_KIMINA_URL={a.kimina_url}" if a.backend == "kimina" else ""
+    open(f"{rundir}/p2m", "w").write(f'#!/bin/bash\nP2M_PROBE_CAP={a.probes} P2M_SEARCH_CAP={a.searches}{be} exec python3 -I {rundir}/p2m.py "$@"\n')
     os.chmod(f"{rundir}/p2m", 0o755)
     subprocess.run([f"{rundir}/p2m", "admin", "init", name, "dag", str(a.checks)], check=True, capture_output=True)
     goal_text = a.goal_text or " ".join(r.get("desc") or r["name"] for r in cfg["roots"])

@@ -4,7 +4,8 @@
 Agents pick their own work (frontier / claim / release, 10-minute leases), may add definitions
 (`define`, each with a description), describe every lemma (doc comment on each `axiom` of a sketch),
 search the project (`search`) and read accepted proofs (`show`). Several root goals per project.
-Every compile check runs on AXLE's Lean 4.36.0 environment with Mathlib.
+Every compile check runs on AXLE's Lean 4.36.0 environment with Mathlib (default), or on a self-hosted Kimina Lean Server
+(P2M_BACKEND=kimina, P2M_KIMINA_URL; its Lean and Mathlib versions are whatever that server was built with).
 Kept from v2: cross-node citation with cycle prevention, shared lessons, handoff, pinned statements,
 axiom audit, per-claim and per-project budgets.
 """
@@ -30,6 +31,11 @@ PROBE_CAP = int(os.environ.get("P2M_PROBE_CAP", "120"))          # probes per pr
 STUCK_CLAIMS = int(os.environ.get("P2M_STUCK_CLAIMS", "2"))   # claims ended without a proof before a node counts as stuck
 CLAIM_BUDGET = int(os.environ.get("P2M_CLAIM_BUDGET", "10"))
 AXLE = "https://axle.axiommath.ai/api/v1/check"
+BACKEND = os.environ.get("P2M_BACKEND", "axle").strip().lower()             # axle (default) | kimina
+KIMINA_URL = os.environ.get("P2M_KIMINA_URL", "http://localhost:8000").rstrip("/")
+KIMINA_KEY = os.environ.get("P2M_KIMINA_API_KEY")                           # only if the server sets LEAN_SERVER_API_KEY
+KIMINA_TIMEOUT = int(os.environ.get("P2M_KIMINA_TIMEOUT", "180"))           # seconds per check
+if BACKEND not in ("axle", "kimina"): sys.exit(f"P2M_BACKEND must be axle or kimina, not {BACKEND!r}")
 
 FORBID = [r"\bsorry\b", r"\badmit\b", r"native_decide", r"implemented_by", r"\bextern\b",
           r"\bunsafe\b", r"\bopaque\b", r"set_option\s+debug", r"skipKernelTC", r"\brun_cmd\b",
@@ -52,9 +58,93 @@ class Lock:
     def __enter__(self): self.f = open(self.p, "w"); fcntl.flock(self.f, fcntl.LOCK_EX); return self
     def __exit__(self, *a): fcntl.flock(self.f, fcntl.LOCK_UN); self.f.close()
 
+# ---------------- Kimina Lean Server backend (optional) ----------------
+# A self-hosted server (github.com/project-numina/kimina-lean-server): POST {KIMINA_URL}/api/check with
+# {"snippets": [{"id", "code"}], "timeout", "reuse", "infotree"}; each result has "response" (Lean REPL output:
+# messages, sorries, infotree) or "error". The server runs the `import` header separately and shifts message and
+# sorry lines back to the full snippet (only when there are messages); infotree lines stay relative to the body.
+def _kimina_header_lines(code):
+    i, lines = 0, code.split("\n")
+    while i < len(lines) and (not lines[i].strip() or lines[i].strip().startswith("import ")): i += 1
+    return i
+
+def kimina_run(text, infotree=None):
+    """Returns (response_dict, shift_msgs, shift_tree, ok): line shifts that map positions back to lines of `text`."""
+    code = "import Mathlib\n" + text                  # AXLE adds this import itself; the REPL needs it in the snippet
+    h = _kimina_header_lines(code)
+    body = {"snippets": [{"id": f"p2m{os.getpid()}_{int(time.time() * 1000)}", "code": code}],
+            "timeout": KIMINA_TIMEOUT, "reuse": True}
+    if infotree: body["infotree"] = infotree
+    hdr = {"Content-Type": "application/json"}
+    if KIMINA_KEY: hdr["Authorization"] = f"Bearer {KIMINA_KEY}"
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(f"{KIMINA_URL}/api/check", data=json.dumps(body).encode(), headers=hdr)
+            res = json.load(urllib.request.urlopen(req, timeout=KIMINA_TIMEOUT + 120)); break
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < 3: time.sleep(5 * (attempt + 1)); continue
+            return f"Kimina server error {e.code}", 0, 0, False
+        except Exception as e:
+            if attempt < 3: time.sleep(5 * (attempt + 1)); continue
+            return f"Kimina server unreachable at {KIMINA_URL}: {e}", 0, 0, False
+    r = (res.get("results") or [{}])[0]
+    if r.get("error"):
+        if "timed out" in r["error"]:   # a real result: the file is too slow, as on AXLE
+            return {"messages": [{"severity": "error", "pos": {"line": 0, "column": 0}, "data": r["error"]}]}, 0, 0, True
+        return f"Kimina: {r['error']}", 0, 0, False
+    resp = r.get("response") or {}
+    if "message" in resp and "messages" not in resp:     # the REPL itself rejected the command
+        resp = {"messages": [{"severity": "error", "pos": {"line": 0, "column": 0}, "data": resp["message"]}]}
+    return resp, -1, h - 1, True
+
+def _kimina_msgs(resp, shift):
+    msgs = []
+    for m in resp.get("messages") or []:
+        kind = m.get("severity", "info"); kind = kind if kind in ("error", "warning", "info") else "info"
+        pos = m.get("pos") or {}; L = pos.get("line", 0)
+        msgs.append((kind, L + shift if L > 0 else -1, pos.get("column", 0), (m.get("data") or "").strip()))
+    return msgs
+
+def kimina_check(text):
+    resp, sm, _, ok = kimina_run(text)
+    if not ok: return resp, False
+    return _kimina_msgs(resp, sm), True
+
+def _tactic_states(tree, shift):
+    """Proof state after each line: the goals after the last tactic that ends on that line (outermost first on ties)."""
+    best = {}
+    def walk(items):
+        for it in items or []:
+            nd = it.get("node") or {}
+            rng = (nd.get("stx") or {}).get("range") or {}
+            fin = rng.get("finish")
+            if it.get("kind") == "TacticInfo" and fin and not rng.get("synthetic") and "goalsAfter" in nd:
+                key = (fin["line"] + shift, fin["column"])
+                if key not in best:
+                    g = nd.get("goalsAfter") or []
+                    best[key] = "\n\n".join(g) if g else "no goals"
+            walk(it.get("children"))
+    walk(tree if isinstance(tree, list) else [tree])
+    per_line = {}
+    for (L, C), st in sorted(best.items()): per_line[L] = st
+    return sorted(per_line.items())
+
+def kimina_goals(text):
+    resp, sm, st, ok = kimina_run(text, infotree="original")
+    if not ok: return None, resp, False
+    return _tactic_states(resp.get("infotree"), st), _kimina_msgs(resp, sm), True
+
+def kimina_sorry_goals(text):
+    """The goal at each `sorry`, in file order (the REPL reports them directly)."""
+    resp, _, _, ok = kimina_run(text)
+    if not ok: return None
+    sor = sorted(resp.get("sorries") or [], key=lambda x: ((x.get("pos") or {}).get("line", 0), (x.get("pos") or {}).get("column", 0)))
+    return [" ".join((x.get("goal") or "").split()) for x in sor]
+
 # ---------------- AXLE backend ----------------
 def axle(text):
     """Compile on AXLE. Returns (messages, ok_backend); each message = (kind, line, col, full_text), line relative to `text`."""
+    if BACKEND == "kimina": return kimina_check(text)
     body = json.dumps({"content": text, "environment": "lean-4.36.0", "timeout_seconds": 180}).encode()
     for attempt in range(4):
         try:
@@ -80,6 +170,7 @@ def axle(text):
 
 def axle_goals(text):
     """Proof states via AXLE extract_proof_states. Returns (states, msgs, ok); states = [(line, state)], lines relative to `text`."""
+    if BACKEND == "kimina": return kimina_goals(text)
     url = AXLE.replace("/check", "/extract_proof_states")
     body = json.dumps({"content": text, "environment": "lean-4.36.0", "timeout_seconds": 180}).encode()
     for attempt in range(4):
@@ -510,6 +601,7 @@ CKPT_FORBID = [p for p in FORBID if p != r"\bsorry\b"]   # checkpoint: `sorry` m
 
 def axle_sorry_lemmas(text):
     """AXLE sorry2lemma: each `sorry` becomes a lemma whose statement is the exact goal at that gap. Returns a list of statements, or None."""
+    if BACKEND == "kimina": return kimina_sorry_goals(text)
     url = AXLE.replace("/check", "/sorry2lemma")
     body = json.dumps({"content": text, "environment": "lean-4.36.0", "timeout_seconds": 180}).encode()
     try:
@@ -578,7 +670,7 @@ def checkpoint(aid, path):
         gap_list = []
         lem = axle_sorry_lemmas(text) if gap_lines else []
         for i, gl in enumerate(gap_lines):
-            if lem and len(lem) == len(gap_lines): goal = "proves " + _short(lem[i], 700)
+            if lem and len(lem) == len(gap_lines): goal = ("proves " if BACKEND == "axle" else "goal: ") + _short(lem[i], 700)
             else: goal = "(goal not available; run `goals` on your file to see it)"
             gap_list.append({"line": gl, "goal": goal})
         rec = {"agent": aid, "sub": f"{rd(run)}/{sub}", "errors": len(errs), "gaps": len(gap_lines), "gap_list": gap_list,

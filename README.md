@@ -80,13 +80,27 @@ myproj/p2m admin assemble myproj
 
 This writes `myproj/runs/myproj/final.lean`: the preamble and every accepted lemma and proof in one file. It recompiles the file on AXLE and prints `FINAL OK` with the axioms used. Add `import Mathlib` at the top to compile it elsewhere against Lean 4.36.0 and a matching Mathlib.
 
+## Optional: run the checks on your own Lean server
+
+By default every check goes to AXLE. If you would rather not depend on an outside service (rate limits, outages, private code), the platform can use a self-hosted [Kimina Lean Server](https://github.com/project-numina/kimina-lean-server) instead:
+
+```bash
+python3 platform/new_project.py myproj --config my_config.json --preamble my_preamble.lean \
+    --goal-text "..." --backend kimina --kimina-url http://localhost:8000
+```
+
+- Start the server first (its README: `docker compose up`). Lean and Mathlib are whatever that server was built with, which may differ from AXLE's Lean 4.36.0, so Mathlib names can differ too.
+- If the server requires an API key, export `P2M_KIMINA_API_KEY` in the shell that starts the agents; it is not written into the project.
+- `goals` reads proof states from the server's info tree, and `checkpoint` lists the goal at each `sorry` from the server's report.
+- Status: the request and response handling was tested against a mock that follows the server's published API, not yet against a running server. Run one `probe` and one `goals` on your server before launching agents.
+
 ## What counts as proved
 
 - **Pinned statements:** each check wraps the agent's file in its own namespace and restates the pinned statement, so a changed statement fails.
 - **Axioms:** `#print axioms` may list only `propext`, `Classical.choice` and `Quot.sound`.
 - **Banned in proofs:** `sorry`, `admit`, new axioms, `native_decide`, imports and metaprogramming.
 - **Final check:** the assembled file is recompiled as a whole.
-- **Trust:** proofs are checked by AXLE's server, not re-checked by a local Lean kernel.
+- **Trust:** proofs are checked by AXLE's server (or your Kimina server), not re-checked by a local Lean kernel.
 
 ## What the agents do
 
@@ -104,7 +118,7 @@ This writes `myproj/runs/myproj/final.lean`: the preamble and every accepted lem
 
 ## Limits
 
-- **One Lean environment:** whatever AXLE offers (Lean 4.36.0 with its Mathlib), not your own pinned project.
+- **One Lean environment:** whatever AXLE offers (Lean 4.36.0 with its Mathlib), unless you run your own Kimina server.
 - **Network:** an AXLE outage stalls every agent, and many agents at once may hit rate limits.
 - **No guarantee:** in our experiments, teams of Haiku agents proved a research-level sheaf-cohomology statement from scratch in most runs, often after several agents quit early.
 
