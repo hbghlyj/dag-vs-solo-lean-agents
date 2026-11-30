@@ -2,13 +2,13 @@
 
 **Statement** ([`lean/StatementContractible.lean`](../lean/StatementContractible.lean)). For a contractible space X and an abelian group A, H⁰(X; A) ≅ A and Hᵠ(X; A) = 0 for q ≥ 1, where Hⁿ(X; A) is `Sheaf.H` of the constant sheaf. The goal also gives pullback maps on this cohomology for every continuous map, which respect identities and composition and agree on homotopic maps. Without that homotopy invariance the target is out of reach: Mathlib does not have it, and both solo runs on the bare statement quit after one check.
 
-**Runs.** This was a calibration pilot for a second replication target (November 2026; not yet in [PAPER.md](../PAPER.md)). It used platform v9.2, Haiku at medium effort, no recorded result in the prompt, and no proof outline. Both team runs proved the goal; both solo runs stopped one lemma short. No agent filed a doubt.
+**Runs.** This was a calibration pilot for a second replication target (November 2026; [PAPER.md §6.13](../PAPER.md#613-pilots-on-new-targets-2026)). It used platform v9.2, Haiku at medium effort, no recorded result in the prompt, and no proof outline. Both team runs proved the goal; both solo runs stopped one lemma short. No agent filed a doubt.
 
-| Run | Arm | Proved | Minutes | Compile checks | Nodes |
+| Run | Arm | Proved | Minutes to proof | Compile checks | Nodes |
 | --- | --- | --- | --- | --- | --- |
-| [P01](../lean/proofs/contractible/P01.lean) | team, 4 workers | yes | 20 | 16 | 5 |
+| [P01](../lean/proofs/contractible/P01.lean) | team, 4 workers | yes | 20.0 | 16 | 5 |
 | [P02](../lean/proofs/contractible/P02.lean) | team, 4 workers | yes | 13.5 | 21 | 11 |
-| M01, M02 | solo | no, one gap left (H⁰ of a point) | 10, 15 | 3, 5 | – |
+| M01, M02 | solo | no, one gap left (H⁰ of a point) | stopped at 11.9, 17.2 | 3, 5 | – |
 
 Both assembled proofs compile on AXLE against the pinned statement, and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
 

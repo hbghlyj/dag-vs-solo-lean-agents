@@ -1,0 +1,19 @@
+run,target,target_desc,arm,platform,solved,minutes,checks,agents,workers_zero_check,doubts,decls_calls,hyp_note_lemmas,nodes,nodes_verified
+M01,M,contractible (homotopy-invariant pullbacks given),solo,v9.2,False,11.9,3,1,0,0,0,0,1,0
+M02,M,contractible (homotopy-invariant pullbacks given),solo,v9.2,False,17.2,5,1,0,0,0,0,1,0
+N01,N,"contractible, as asked",solo,v9.2,False,2.5,1,1,0,0,0,0,1,0
+N02,N,"contractible, as asked",solo,v9.2,False,2.5,1,1,0,0,0,0,1,0
+G01,G,flasque on compact,solo,v9.2,False,0.8,1,1,0,0,0,0,1,0
+G02,G,flasque on compact,solo,v9.2,False,1.2,2,1,0,0,0,0,1,0
+P01,M,contractible (homotopy-invariant pullbacks given),team,v9.2,True,20.0,16,4,1,0,0,0,5,5
+P02,M,contractible (homotopy-invariant pullbacks given),team,v9.2,True,13.5,21,4,0,0,0,0,11,11
+Q01,G,flasque on compact,team,v9.2,False,8.9,4,4,2,0,0,0,5,0
+Q02,G,flasque on compact,team,v9.2,True,20.4,27,4,0,0,0,1,22,22
+R01,A,Cech induction,team,v9.2,True,24.9,17,4,2,0,0,0,16,16
+R02,A,Cech induction,team,v9.2,True,21.3,17,4,0,0,0,2,12,12
+S01,K,Cech chain v1,team,v9.2,False,22.0,19,4,0,0,0,2,13,10
+S02,K,Cech chain v1,team,v9.2,False,16.7,18,4,1,0,0,3,13,7
+U01,K2,Cech chain v2,team,v9.3,False,27.5,33,4,0,0,0,5,19,11
+U02,K2,Cech chain v2,team,v9.3,False,11.2,11,4,0,0,0,0,7,2
+V01,K3,Cech chain v3,team,v9.3,True,34.0,16,4,0,0,1,2,10,10
+V02,K3,Cech chain v3,team,v9.3,True,39.4,27,4,0,1,1,4,22,21

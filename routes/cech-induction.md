@@ -2,12 +2,12 @@
 
 **Statement** ([`lean/StatementCechInduction.lean`](../lean/StatementCechInduction.lean)). For a presheaf F of abelian groups on a space X: if every finite family of opens `U : Fin n → Opens X` has vanishing first alternating Čech cohomology (every 1-cocycle is a coboundary), then every finite family has vanishing alternating Čech cohomology in every degree ≥ 1. The preamble defines the alternating complex on strictly increasing tuples (`AltCochain`, `altD`, `AltAcyclicAt`). The statement and the reference argument (a Mayer–Vietoris induction that drops the last open) come from the project's author; the prompt gave no proof.
 
-**Runs.** This was a calibration pilot (November 2026; not yet in [PAPER.md](../PAPER.md)). It used platform v9.2, Haiku at medium effort, no recorded result in the prompt, and no outline. Both team runs proved it. No agent filed a doubt.
+**Runs.** This was a calibration pilot (November 2026; [PAPER.md §6.13](../PAPER.md#613-pilots-on-new-targets-2026)). It used platform v9.2, Haiku at medium effort, no recorded result in the prompt, and no outline. Both team runs proved it. No agent filed a doubt.
 
-| Run | Arm | Proved | Minutes | Compile checks | Nodes |
+| Run | Arm | Proved | Minutes to proof | Compile checks | Nodes |
 | --- | --- | --- | --- | --- | --- |
-| [R01](../lean/proofs/cech-induction/R01.lean) | team, 4 workers | yes | 25 | 17 | 15 |
-| [R02](../lean/proofs/cech-induction/R02.lean) | team, 4 workers | yes | 21.5 | 17 | 12 |
+| [R01](../lean/proofs/cech-induction/R01.lean) | team, 4 workers | yes | 24.9 | 17 | 16 |
+| [R02](../lean/proofs/cech-induction/R02.lean) | team, 4 workers | yes | 21.3 | 17 | 12 |
 
 Both assembled proofs compile on AXLE against the pinned statement, and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`. R01 uses `set_option maxHeartbeats` twice.
 

@@ -13,7 +13,7 @@ The setup below is the one recommended by our experiments ([PAPER.md](PAPER.md))
 
 ## Recommended setup
 
-- **Platform:** v9.3, the current [`platform/p2m.py`](platform/p2m.py): v9.1, the setup we tested, plus untested fixes for problems later runs exposed. v9.2 narrows the doubt detector and adds a private sketch-time note on lemmas that may have dropped a hypothesis (PAPER §6.12). v9.3 adds `decls` and a clearer refusal of goal checkpoints (see the version table in PAPER §6). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
+- **Platform:** v9.3, the current [`platform/p2m.py`](platform/p2m.py): v9.1, the setup we tested, plus untested fixes for problems later runs exposed. v9.2 narrows the doubt detector and adds a private sketch-time note on lemmas that may have dropped a hypothesis (PAPER §6.12). v9.3 adds `decls` and a clearer refusal of goal checkpoints (version table in PAPER §3.3; used in the 2026 pilots, PAPER §6.13). A doubt that a statement can be proved stays private unless Lean backs it: an agent can remove a false lemma only with `disprove` (a Lean proof of its negation), or route around it with a new sketch of its parent.
 - **Team:** 3 worker agents.
 - **Replacements:** when an agent stops before the goal is verified, start a new one in its place. We allowed up to 5 replacements; agents that stop early are cheap.
 - **Effort:** medium.
@@ -127,4 +127,4 @@ python3 platform/new_project.py myproj --config my_config.json --preamble my_pre
 
 ## The experiments
 
-[PAPER.md](PAPER.md) has the study behind this setup: teams against single agents, platform versions, prompt framings and effort levels, with every result. [`routes/`](routes/README.md) compares the proof routes the agents found. Verified proofs are in [`lean/proofs/`](lean/proofs), per-run data in [`results/`](results), and the experiment scripts and older platform versions in [`experiments/`](experiments).
+[PAPER.md](PAPER.md) has the study behind this setup: teams against single agents, platform versions, prompt framings and effort levels, and two-run pilots on five new targets, with every result. [`routes/`](routes/README.md) compares the proof routes the agents found. Verified proofs are in [`lean/proofs/`](lean/proofs), per-run data in [`results/`](results), and the experiment scripts and older platform versions in [`experiments/`](experiments).

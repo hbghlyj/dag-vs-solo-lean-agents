@@ -5,20 +5,20 @@
 2. A Mayer–Vietoris induction gives every degree, for finite families.
 3. Compactness makes finite subcovers enough.
 
-**Versions.** The statement never changed. Each version fixed what the previous pilot exposed ([`experiments/pilots-2026/`](../experiments/pilots-2026/PILOT_NOTES.md)).
+**Versions** ([PAPER.md §6.13](../PAPER.md#613-pilots-on-new-targets-2026)). The statement never changed. Each version fixed what the previous pilot exposed ([`experiments/pilots-2026/`](../experiments/pilots-2026/PILOT_NOTES.md)).
 
 | Version | Preamble | Hints | Platform | Team runs proved | What the runs exposed |
 | --- | --- | --- | --- | --- | --- |
 | K | the alternating Čech complex, `restr` | [v1](../experiments/pilots-2026/outline_K.txt) | v9.2 | 0/2 | No worker built the Čech sheaves on W (Step 1 was released 8 times). The hints' last-open induction stalled one chase. |
-| K2 | + the Čech 0-cochain sheaf (`cech0Sheaf`, proved a sheaf) and the augmentation `cechEps` | [v2](../experiments/pilots-2026/outline_K2.txt) | v9.3 | 0/2 | Every Step 1 attempt left the same two gaps: ε is a monomorphism, and the kernel of π on sections is ε. Hints v2 also had a flaw: their link cochain needs δ∘δ = 0, yet they said it did not. |
+| K2 | + the Čech 0-cochain sheaf (`cech0Sheaf`, proved a sheaf) and the augmentation `cechEps` | [v2](../experiments/pilots-2026/outline_K2.txt) | v9.3 | 0/2 | The checkpoints on Step 1's parts named the same two gaps: ε is a monomorphism, and on sections the kernel of π is the image of ε. Hints v2 also had a flaw: their link cochain needs δ∘δ = 0, yet they said it did not. |
 | K3 | + `cechEps_mono` and `cechEps_ker`, both proved | [v3](../experiments/pilots-2026/outline_K3.txt) | v9.3 | **2/2** | One agent found a false lemma and re-routed; its correct doubt stayed private. |
 
 **K3 runs.** Haiku at medium effort, 4 workers each, no recorded result in the prompt.
 
-| Run | Proved | Minutes | Compile checks | Nodes | Lines |
+| Run | Proved | Minutes to proof | Compile checks | Nodes | Lines |
 | --- | --- | --- | --- | --- | --- |
-| [V01](../lean/proofs/cech-chain/V01.lean) | yes | 34 | 16 | 10 | 1085 |
-| [V02](../lean/proofs/cech-chain/V02.lean) | yes | 40 | 27 | 21 (plus one false lemma, abandoned) | 1541 |
+| [V01](../lean/proofs/cech-chain/V01.lean) | yes | 34.0 | 16 | 10 | 1085 |
+| [V02](../lean/proofs/cech-chain/V02.lean) | yes | 39.4 | 27 | 21 (plus one false lemma, abandoned) | 1541 |
 
 Both assembled proofs compile on AXLE against the pinned statement, and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
 

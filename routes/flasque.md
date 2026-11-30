@@ -2,13 +2,13 @@
 
 **Statement** ([`lean/StatementFlasque.lean`](../lean/StatementFlasque.lean)). On a compact space M, every flasque sheaf of abelian groups is acyclic: `Sheaf.H F q` is zero for q ≥ 1. Compactness is not needed, and the one proof does not use it.
 
-**Runs.** This was a calibration pilot for a replication target (November 2026; not yet in [PAPER.md](../PAPER.md)). It used platform v9.2, Haiku at medium effort, no recorded result in the prompt, and no proof outline. One of two team runs proved the goal; both solo runs quit after one or two checks. No agent filed a doubt.
+**Runs.** This was a calibration pilot for a replication target (November 2026; [PAPER.md §6.13](../PAPER.md#613-pilots-on-new-targets-2026)). It used platform v9.2, Haiku at medium effort, no recorded result in the prompt, and no proof outline. One of two team runs proved the goal; both solo runs quit after one or two checks. No agent filed a doubt.
 
-| Run | Arm | Proved | Minutes | Compile checks | Nodes |
+| Run | Arm | Proved | Minutes to proof | Compile checks | Nodes |
 | --- | --- | --- | --- | --- | --- |
-| [Q02](../lean/proofs/flasque/Q02.lean) | team, 4 workers | yes | 21 | 27 | 22 |
-| Q01 | team, 4 workers | no; all four workers stopped after 4 checks in total | 9 | 4 | 5 |
-| G01, G02 | solo | no | about 1 | 1, 2 | – |
+| [Q02](../lean/proofs/flasque/Q02.lean) | team, 4 workers | yes | 20.4 | 27 | 22 |
+| Q01 | team, 4 workers | no; all four workers stopped after 4 checks in total | stopped at 8.9 | 4 | 5 |
+| G01, G02 | solo | no | stopped at 0.8, 1.2 | 1, 2 | – |
 
 The assembled Q02 proof compiles on AXLE against the pinned statement (697 lines), and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
 
