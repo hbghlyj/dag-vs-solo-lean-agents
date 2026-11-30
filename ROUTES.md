@@ -106,6 +106,12 @@ Every proof uses the same mathematics. They factor f through its image and use t
 
 **A common pitfall.** `Abelian.image f` and `Limits.image f` are different terms that are not definitionally equal. Mixing them broke `cancel_mono` rewrites in several runs.
 
+**A dropped hypothesis.** The Ext step needs Hⁿ⁺² = 0, for the kernel of η, as well as Hⁿ⁺¹ of the cokernel vanishing. Two teams stated the step without these, and both lemmas are false as stated.
+- K05's `hsurj_ax` assumed neither. K05 re-routed with `hsurj2_ax`, which adds the goal's two hypotheses, and finished.
+- K07's `coker_exact` assumed Hⁿ⁺¹(coker η) = 0 but not Hⁿ⁺² = 0. It was never proved, and K07 did not finish.
+
+These are the only lemmas in the comparison runs known to be false because of a dropped hypothesis. Platform v9.2 privately warns the agent who sketches a lemma like these: one that states none of the hypotheses of the node it splits.
+
 ## 4. Interior of the frontier is empty
 
 Every proof needs interior(∂U) = ∅ for open U, to apply the dimension hypothesis with Z = ∂U. `exact?` did not find it in one step. Agents used three routes:
