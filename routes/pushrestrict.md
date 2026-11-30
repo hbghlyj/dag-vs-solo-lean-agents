@@ -1,23 +1,23 @@
-# Proof routes found by the agents
+# Proof routes found by the agents: the main theorem (j_*(𝓕|U), the pushRestrict goal)
 
-Every verified proof follows the same three-step outline ([PAPER.md](PAPER.md), §2.1):
+Every verified proof follows the same three-step outline ([PAPER.md](../PAPER.md), §2.1):
 - Step A: η\_\* is onto on Hⁿ⁺¹.
 - Step B: η\_\* is zero on Hⁿ⁺¹.
 - Conclude.
 
-Within that outline, the agents found genuinely different ways to do the hard steps. This file collects them. Every attribution below was checked against the proof files in [`lean/proofs/`](lean/proofs).
+Within that outline, the agents found genuinely different ways to do the hard steps. This file collects them. Every attribution below was checked against the proof files in [`lean/proofs/`](../lean/proofs).
 
 Proof names:
-- **From scratch** (framing experiment, no lemmas given): ES2, ES3, ET1, ET2, ET3, FS1, FS3, FT1, FT2, FT3, LT2, NT3, NT4, PS3, PT3, PT4, RS2, RT1, RT2, RT3, in [`from-scratch/`](lean/proofs/from-scratch).
-- **Checkpoints** (v7.1, from scratch): VS1, VS2, VS3, VT4, VT5, VT6, in [`v7/`](lean/proofs/v7).
-- **No outline** (v7.1, from scratch, no proof outline in the prompt): OT1, OT2, OT3, in [`no-outline/`](lean/proofs/no-outline).
-- **Platform and last framing rounds** (no outline, v7.3 or v7.4): T02, T03, T06, T07, T08, T09, T10, T12, T13, T14, in [`tournament/`](lean/proofs/tournament).
-- **Lead-agent comparison** (no outline; v8 with a lead agent for the L runs, v7.4.1 without one for the C runs): C01, C03, C05, L01, L02, L03, L06, L07, in [`lead/`](lean/proofs/lead).
-- **Checked-doubts comparison** (no outline; v9 for the D runs, v7.4.2 for the B runs): B01, B04, B06, D02, D03, D05, D06, D07, D08, in [`checked-doubts/`](lean/proofs/checked-doubts).
-- **Lead-with-checked-doubts comparison** (no outline; v10 for the K runs, v9.1 for the W runs): K01, K02, K04, K05, K08, W02, W04, W05, W06, W07, in [`lead-checked/`](lean/proofs/lead-checked).
-- **Effort round** (from scratch, at high effort, medium effort, or xhigh with a stop rule): HS4, HT4, MS4, MT4, SS4, ST4, in [`effort/`](lean/proofs/effort).
-- **v3–v6** (the three pilot lemmas given): FD1–FG3 and HD2–HG3, in [`v3/`](lean/proofs/v3) and [`v6/`](lean/proofs/v6).
-- **Pilot** (the three core lemmas as separate goals): QG1, in [`pilot/QG1.lean`](lean/proofs/pilot/QG1.lean).
+- **From scratch** (framing experiment, no lemmas given): ES2, ES3, ET1, ET2, ET3, FS1, FS3, FT1, FT2, FT3, LT2, NT3, NT4, PS3, PT3, PT4, RS2, RT1, RT2, RT3, in [`from-scratch/`](../lean/proofs/from-scratch).
+- **Checkpoints** (v7.1, from scratch): VS1, VS2, VS3, VT4, VT5, VT6, in [`v7/`](../lean/proofs/v7).
+- **No outline** (v7.1, from scratch, no proof outline in the prompt): OT1, OT2, OT3, in [`no-outline/`](../lean/proofs/no-outline).
+- **Platform and last framing rounds** (no outline, v7.3 or v7.4): T02, T03, T06, T07, T08, T09, T10, T12, T13, T14, in [`tournament/`](../lean/proofs/tournament).
+- **Lead-agent comparison** (no outline; v8 with a lead agent for the L runs, v7.4.1 without one for the C runs): C01, C03, C05, L01, L02, L03, L06, L07, in [`lead/`](../lean/proofs/lead).
+- **Checked-doubts comparison** (no outline; v9 for the D runs, v7.4.2 for the B runs): B01, B04, B06, D02, D03, D05, D06, D07, D08, in [`checked-doubts/`](../lean/proofs/checked-doubts).
+- **Lead-with-checked-doubts comparison** (no outline; v10 for the K runs, v9.1 for the W runs): K01, K02, K04, K05, K08, W02, W04, W05, W06, W07, in [`lead-checked/`](../lean/proofs/lead-checked).
+- **Effort round** (from scratch, at high effort, medium effort, or xhigh with a stop rule): HS4, HT4, MS4, MT4, SS4, ST4, in [`effort/`](../lean/proofs/effort).
+- **v3–v6** (the three pilot lemmas given): FD1–FG3 and HD2–HG3, in [`v3/`](../lean/proofs/v3) and [`v6/`](../lean/proofs/v6).
+- **Pilot** (the three core lemmas as separate goals): QG1, in [`pilot/QG1.lean`](../lean/proofs/pilot/QG1.lean).
 
 ## 1. Zero stalks of the cokernel (the step that decided the runs)
 

@@ -126,4 +126,4 @@ python3 platform/new_project.py myproj --config my_config.json --preamble my_pre
 
 ## The experiments
 
-[PAPER.md](PAPER.md) has the study behind this setup: teams against single agents, platform versions, prompt framings and effort levels, with every result. [ROUTES.md](ROUTES.md) compares the proof routes the agents found. Verified proofs are in [`lean/proofs/`](lean/proofs), per-run data in [`results/`](results), and the experiment scripts and older platform versions in [`experiments/`](experiments).
+[PAPER.md](PAPER.md) has the study behind this setup: teams against single agents, platform versions, prompt framings and effort levels, with every result. [`routes/`](routes/README.md) compares the proof routes the agents found. Verified proofs are in [`lean/proofs/`](lean/proofs), per-run data in [`results/`](results), and the experiment scripts and older platform versions in [`experiments/`](experiments).
