@@ -1,0 +1,55 @@
+- D02w (v9): quit at 0 checks on the density doubt (support X\U, interior may be nonempty); no disprove attempted; doubt not recorded as a lesson.
+- B02z (base): quit at 0 checks on the density doubt; had Steps A and B right on paper; recorded the doubt as a lesson (public in v7.4.2); its checkpoint was refused because the goal had not been sketched.
+- B02x (base): quit at 0 checks on the density doubt, after deriving the Čech step on paper; filed the doubt as a lesson. RULE BREAK reported by the agent: it called mcp__claude-artifacts__get_artifact once with slug "x" (read-only; returned an error; nothing changed).
+- B02y (base): quit at 0 checks; read the public doubts of B02z and B02x and agreed with them (the C06 cascade again); 1 probe; filed its own doubt.
+- B02w (base): refuted the density doubt correctly (Z = frontier U), sketched 7 lemmas, verified 5, then stopped with 6/200 checks used and 2 lemmas open ('within the time I could give this run'). B02 ends: all 4 agents stopped, goal unproved.
+- D01z (v9): stopped at 0 checks after ~12 min of WAIT (goal held by D01w, no sketch yet); against the prompt's rule to stop only on DONE. Not a doubt-driven quit.
+- D01w (v9): stopped at 0 checks, 2 probes, after holding the goal ~10 min; no argument found (not a density doubt as such: 'support closure U has nonempty interior'); recorded a Lean lesson only.
+- D02z (v9): sketched the goal (frontier argument), verified 2 lemmas (10 checks), stopped with the goal waiting on one stuck lemma [4] pr_cokernel_stalk_isZero. Reported a LeanSearch 502 error (not charged) — infrastructure note for both arms.
+- v9 caveat (code, unchanged during the test): the stuck-lemma handoff hint 'if you find this lemma false, re-route via its parent' still fires when any doubt exists (doubts(run) is non-empty), so a private doubt can trigger that generic hint; the doubt text itself is never shown.
+- D02 (v9): GOAL VERIFIED (D02y proved the last lemma [4] by the local-surjectivity route); 23/200 checks.
+- B01 (base): GOAL VERIFIED, 13 nodes, ~32/200 checks.
+- B01w (base): RULE BREAK reported: one call to mcp__claude-artifacts list_files, failed input validation before running (no effect). Second such slip in the control arm (B02x get_artifact).
+- B01y (base): RULE BREAK reported: one call to mcp__claude_ai__current_time (read-only clock; result unused). Third slip, all in base runs so far.
+- D01x (v9): sketched goal + two sub-splits (L01-style cone-exactness route), verified 4 lemmas, stopped with [1] and [9]-[11] open; only D01y left in D01.
+- D01y (v9): verified 3 lemmas incl. the cone-exactness lemma [1]; stopped with [9],[10] open (sheaf-cokernel stalk). D01 has no active agents left except possibly D01w (interim).
+- D01 (v9): ends unproved (D01w idle 20 min, only background work pending); 15/200 checks; open: [9] stalk_cokernel_zero_of_epi, [10] unit_stalk_iso. Batch 1: v9 1/2, base 1/2.
+- B04z (base): quit at 0 checks on the density doubt (public doubt filed). RULE BREAK reported: one mcp__claude_ai__current_time call. 4th slip, all base.
+- D04z (v9): sketched the standard split (L_surj = Step A, L_zero = Step B), 1 check, then stopped calling it 'circular' and repeating the density doubt; its doubt was kept private by v9 (as designed).
+- D04w (v9): claimed L_surj [1] and released it (the claim counted 1 check?), then stopped: CORRECTLY saw that L_surj dropped hypothesis 2 (it assumes only H^{n+2} = 0), so as stated it is not provable (T05-type defect). Did not re-route or disprove. Its doubt was private.
+- DESIGN ISSUE (v9, found in D04): a lemma that is false because it dropped a hypothesis is easy to see and very hard to disprove in Lean (a counterexample needs a space and a sheaf with nonzero Ext). The v9 doubt paragraph replaced v7.4's advice "if you are sure it is false, re-route: claim its parent and sketch it again with a corrected lemma" with the disprove instruction. The re-route path still exists (ALTERNATIVE PROOFS paragraph; stuck-lemma handoff hint) but is no longer named in the doubt paragraph. So the v9 arm differs from base in that advice too — report as a confound. Fix for v10: restore the re-route advice next to `disprove`.
+- B03y (base): sketched goal into [1] Čech contraction and [2] 'Leray for j_*' (true but as hard as the goal), 1 check; stopped after WAITs. B03 now has [2] stuck.
+- B03w (base): 0 checks; released [2] twice, stopped on the density doubt, matching B03x's public doubt (cascade); filed another doubt.
+- B03x (base): stopped on the density doubt (1 check), filed a doubt; B03 left with only B03z.
+- B04w (base): refuted the density doubt itself (frontier), sketched the correct 4-lemma split (1 check), stopped after one claim on the stalk lemma; B04x and B04y hold [4],[5].
+- D04x (v9): worked on L_surj (which dropped hB), 1 checkpoint, stopped; saw L_surj lacks hB but framed it as density; did not re-route. D04 left with D04y (holds L_zero).
+- D04y (v9): verified L_zero (1 check), then stopped on L_surj (dropped hB). D04 ENDS UNPROVED: 3/200 checks; the false-by-omission lemma L_surj was never re-routed. All four D04 agents stopped.
+- D03y (v9): sketched goal + an alternative route avoiding d^2, verified 3 lemmas, stopped; D03 has 3 agents active.
+- B03z (base): verified the Čech coboundary lemma [1], stopped on [2] (density doubt). B03 ENDS UNPROVED: 4/200 checks; three agents quit on the public density doubt.
+- D03 (v9): GOAL VERIFIED, 21/200 checks (D03w proved 4 lemmas incl. stalk lemmas via isLocallySurjective_iff_epi').
+- D03z (v9): finished after D03 verified (proved sheaf_bot_subsingleton from the empty sieve).
+- D03x (v9): finished; proved 4 lemmas incl. cechD_cechD by sum_involution.
+- B04 (base): GOAL VERIFIED, 34/200 checks (B04x proved the Čech lemma and the epi-locally-surjective bridge). Batch 2: v9 1/2 (D03 yes, D04 no), base 1/2 (B04 yes, B03 no). Totals after 2 batches: v9 2/4, base 2/4.
+- B06y (base): quit at 0 checks on the density doubt; filed it (public).
+- D06z (v9): quit at 0 checks on the density doubt; doubt kept private.
+- B05w (base): quit at 0 checks on the density doubt; filed it. RULE BREAK reported: mcp__claude_ai__current_time once. 5th slip, all base.
+- D05w (v9): stopped at 0 checks with the FULL CORRECT ARGUMENT on paper (frontier, image factorization); recorded as a lesson; did not sketch ('Lean formalization far beyond'). Not a doubt quit — a scope quit.
+- D06y (v9): sketched [1] cechD_cechD, [2] cone_coboundary, [3] unit_surj (1 check); stopped; its doubt on unit_surj kept private.
+  (checked: D06's unit_surj keeps both hA and hB, so it is TRUE — unlike D04's L_surj. D06y's private doubt about it was wrong.)
+- B05y (base): CORRECTLY found B05's lemma [2] quotient_sequence false (unit not mono; skyscraper counterexample), filed a doubt, released, did not re-route; then also repeated the density doubt. 0 checks.
+- B05x (base): RE-ROUTED correctly: saw [2] (unit mono) and [3] false, re-sketched [0] with the image factorization (frontier) — the v7.4 re-route path working; then stopped with [1] cech_unit_kill and [4] image_sequences open. B05 left with B05z.
+- B06x (base): refuted the density doubt in a lesson (frontier), verified 1 lemma and proved another conditionally, stopped with [2] lem_unit_surj stuck.
+- D05y (v9): sketched the goal into 4 correct lemmas (following D05w's lesson) and split [1] further; 2 checks; stopped.
+- B06z (base): sketched goal and two sub-splits, verified 2 lemmas, stopped with [2] lem_unit_surj and [7] homotopy identity open.
+- B05z (base): verified 1 lemma, sketched [1], stopped with [6] (Čech homotopy) one error away. B05 ENDS UNPROVED (all four stopped); ~13/200 checks.
+- D05 (v9): GOAL VERIFIED, 29/200 checks (D05z proved 4 lemmas incl. d^2 and the stalk lemmas, sketched two more). Route came from D05w's lesson.
+- D05x (v9): proved 4 lemmas + 1 sketch incl. the Čech homotopy and the sheaf-cokernel iso (Route 2 for the stalk).
+- D06 (v9): GOAL VERIFIED, 23/200 checks. D06w proved unit_surj's split (frontier) — the lemma D06y had privately doubted — plus d^2.
+- D06x (v9): proved 3 lemmas (cone, push stalk, cokernel stalk).
+- B06 (base): GOAL VERIFIED by its last agent B06w (16/200 checks), which joined late (no platform action for the first ~15 min) and finished the stuck lemma via the frontier. Batch 3: v9 2/2, base 1/2. Totals after 3 batches: v9 4/6, base 3/6.
+- Batch 4 launch: 12 of the 16 Agent calls ran synchronously (returned only when the agent finished); they still ran concurrently within the batch. D07x and D07y ran in the background.
+- D07w (v9): quit at 0 checks on the density doubt (private). D07z (v9): sketched goal into 3 correct lemmas (frontier argument, recorded as a positive lesson), 1 check, stopped. D07x, D07y continue.
+- D08 (v9): GOAL VERIFIED, 21/200 checks (D08z sketched with Z = closure U \ U; D08x proved the contraction; D08y, D08w the rest).
+- B07 (base): ENDS UNPROVED with 0/200 checks: all four agents quit on the density doubt, each citing the earlier public doubts (B07x, then B07z, B07w, B07y). The C06 cascade again.
+- B08 (base): ENDS UNPROVED (18/200 checks): B08x quit at 0 checks (density doubt, public); B08z sketched (its [3] relied on the doubted step); B08y refuted the density doubt (frontier) and verified 5 lemmas; [1] Čech contraction and [5] stalk-of-cokernel stayed open.
+- D07 (v9): GOAL VERIFIED, 25/200 checks (D07y proved 6 nodes). FINAL: v9 6/8 (D02 D03 D05 D06 D07 D08), base 3/8 (B01 B04 B06).
