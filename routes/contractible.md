@@ -6,9 +6,9 @@
 
 | Run | Arm | Proved | Minutes to proof | Compile checks | Nodes |
 | --- | --- | --- | --- | --- | --- |
-| [P01](../lean/proofs/contractible/P01.lean) | team, 4 workers | yes | 20.0 | 16 | 5 |
-| [P02](../lean/proofs/contractible/P02.lean) | team, 4 workers | yes | 13.5 | 21 | 11 |
-| M01, M02 | solo | no, one gap left (H⁰ of a point) | stopped at 11.9, 17.2 | 3, 5 | – |
+| [P01](../lean/proofs/contractible/P01.lean) | team, 4 workers | yes | 19.6 | 16 | 5 |
+| [P02](../lean/proofs/contractible/P02.lean) | team, 4 workers | yes | 13.0 | 21 | 11 |
+| M01, M02 | solo | no, one gap left (H⁰ of a point) | stopped at 10.1, 15.3 | 3, 5 | – |
 
 Both assembled proofs compile on AXLE against the pinned statement, and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
 

@@ -1,21 +1,29 @@
-run,target,target_desc,arm,platform,solved,minutes,checks,agents,workers_zero_check,doubts,decls_calls,hyp_note_lemmas,nodes,nodes_verified
-M01,M,contractible (homotopy-invariant pullbacks given),solo,v9.2,False,11.9,3,1,0,0,0,0,1,0
-M02,M,contractible (homotopy-invariant pullbacks given),solo,v9.2,False,17.2,5,1,0,0,0,0,1,0
-N01,N,"contractible, as asked",solo,v9.2,False,2.5,1,1,0,0,0,0,1,0
-N02,N,"contractible, as asked",solo,v9.2,False,2.5,1,1,0,0,0,0,1,0
-G01,G,flasque on compact,solo,v9.2,False,0.8,1,1,0,0,0,0,1,0
-G02,G,flasque on compact,solo,v9.2,False,1.2,2,1,0,0,0,0,1,0
-P01,M,contractible (homotopy-invariant pullbacks given),team,v9.2,True,20.0,16,4,1,0,0,0,5,5
-P02,M,contractible (homotopy-invariant pullbacks given),team,v9.2,True,13.5,21,4,0,0,0,0,11,11
-Q01,G,flasque on compact,team,v9.2,False,8.9,4,4,2,0,0,0,5,0
-Q02,G,flasque on compact,team,v9.2,True,20.4,27,4,0,0,0,1,22,22
-R01,A,Cech induction,team,v9.2,True,24.9,17,4,2,0,0,0,16,16
-R02,A,Cech induction,team,v9.2,True,21.3,17,4,0,0,0,2,12,12
-S01,K,Cech chain v1,team,v9.2,False,22.0,19,4,0,0,0,2,13,10
-S02,K,Cech chain v1,team,v9.2,False,16.7,18,4,1,0,0,3,13,7
-U01,K2,Cech chain v2,team,v9.3,False,27.5,33,4,0,0,0,5,19,11
-U02,K2,Cech chain v2,team,v9.3,False,11.2,11,4,0,0,0,0,7,2
-V01,K3,Cech chain v3,team,v9.3,True,34.0,16,4,0,0,1,2,10,10
-V02,K3,Cech chain v3,team,v9.3,True,39.4,27,4,0,1,1,4,22,21
-T01,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",team,v9.3,True,34.8,22,4,0,2,3,0,15,12
-T02,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",team,v9.3,True,32.7,31,4,0,0,0,3,19,19
+run,target,target_desc,arm,variant,platform,solved,minutes,checks,agents,workers_zero_check,doubts,decls_calls,hyp_note_lemmas,nodes,nodes_verified
+M01,M,contractible (homotopy-invariant pullbacks given),solo,S,v9.2,False,10.1,3,1,0,0,0,0,1,0
+M02,M,contractible (homotopy-invariant pullbacks given),solo,S,v9.2,False,15.3,5,1,0,0,0,0,1,0
+N01,N,"contractible, as asked",solo,S,v9.2,False,0.7,1,1,0,0,0,0,1,0
+N02,N,"contractible, as asked",solo,S,v9.2,False,0.6,1,1,0,0,0,0,1,0
+G01,G,flasque on compact,solo,S,v9.2,False,0.5,1,1,0,0,0,0,1,0
+G02,G,flasque on compact,solo,S,v9.2,False,0.9,2,1,0,0,0,0,1,0
+P01,M,contractible (homotopy-invariant pullbacks given),team,S,v9.2,True,19.6,16,4,1,0,0,0,5,5
+P02,M,contractible (homotopy-invariant pullbacks given),team,S,v9.2,True,13.0,21,4,0,0,0,0,11,11
+Q01,G,flasque on compact,team,S,v9.2,False,8.5,4,4,2,0,0,0,5,0
+Q02,G,flasque on compact,team,S,v9.2,True,20.0,27,4,0,0,0,1,22,22
+R01,A,Cech induction,team,S,v9.2,True,19.0,17,4,2,0,0,0,16,16
+R02,A,Cech induction,team,S,v9.2,True,15.3,17,4,0,0,0,2,12,12
+S01,K,Cech chain v1,team,S,v9.2,False,21.6,19,4,0,0,0,2,13,10
+S02,K,Cech chain v1,team,S,v9.2,False,16.2,18,4,1,0,0,3,13,7
+U01,K2,Cech chain v2,team,S,v9.3,False,27.1,33,4,0,0,0,5,19,11
+U02,K2,Cech chain v2,team,S,v9.3,False,10.8,11,4,0,0,0,0,7,2
+V01,K3,Cech chain v3,team,S,v9.3,True,33.5,16,4,0,0,1,2,10,10
+V02,K3,Cech chain v3,team,S,v9.3,True,38.9,27,4,0,1,1,4,22,21
+T01,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",team,S,v9.3,True,34.3,22,4,0,2,3,0,15,12
+T02,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",team,S,v9.3,True,32.2,31,4,0,0,0,3,19,19
+J01,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",solo,S,v9.3,False,1.3,2,1,0,0,0,0,1,0
+Y01,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",solo,R,v9.3,False,5.4,3,1,0,0,0,0,1,0
+X03,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",team,R,v9.3,True,17.7,24,4,0,0,0,2,18,18
+X04,K4,"Cech chain v4 (cocycle sheaf, no cokernel)",team,R,v9.3,True,28.5,23,4,0,0,0,3,17,17
+H01,H,H1 characterization (both directions),team,noweb,v9.3,True,12.6,6,4,2,0,24,0,3,3
+H02,H,H1 characterization (both directions),team,noweb,v9.3,True,4.2,4,4,3,0,7,0,2,2
+E01,H,H1 characterization (both directions),team,web,v9.3,True,3.6,2,4,3,0,21,0,1,1
+E02,H,H1 characterization (both directions),team,web,v9.3,True,6.6,7,4,0,0,23,0,5,5

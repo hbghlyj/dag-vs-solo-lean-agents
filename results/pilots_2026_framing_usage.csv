@@ -1,0 +1,11 @@
+agent,run,arm,tokens,tool_uses,duration_ms,notes
+J01a,J01,solo-v93-K4-S,86592,11,90284,"2 checks; checkpoint with Step 3 done, Steps 1 and 2 as sorry; stopped with 198/200 project checks unused"
+Y01a,Y01,solo-v93-K4-R,142028,23,335825,"3 checks; checkpoint with Step 1 assembled (mono, w, transport proved), 3 gaps (exactness, local onto, Step 2); stopped with 197/200 unused, saying this is the early stop the prompt warns about"
+X04w,X04,team-v93-K4-R,216587,48,627192,"10 checks; sketched [0] and [4]; proved cech_restrict_altD, cech_eps_comp_delta, cech_eps_mono; stopped with the project at 13/200 checks, goal open"
+X03x,X03,team-v93-K4-R,300436,24,1077911,"3 checks; proved cech_finite_subcover, cech_eps_delta_exact, cech_glue_start; goal verified (team)"
+X03y,X03,team-v93-K4-R,245632,49,1112969,"9 checks; sketched [0] and cech_H1_finite; three defines; proved cech_eps_delta_zero, cech_family_top, cech_H1_transport, cech_link_b_part, cech_glue_avoid"
+X04y,X04,team-v93-K4-R,261762,54,1114082,"5 checks; proved cech_Q_zero, cech_exact_mid; sketched cech_delta_epi (second route); stopped with the project at 21/200, goal open"
+X03w,X03,team-v93-K4-R,246040,33,1114413,"4 checks; proved cech_restrict_altD, cech_eps_mono, cech_delta_epi (230 lines); goal verified (team)"
+X03z,X03,team-v93-K4-R,250810,31,1122517,"11 checks; four defines; sketched the Step 2 induction and cech_link_cocycle; proved cech_restrict_altD_fin, cech_link_c_part; goal verified (team)"
+X04x,X04,team-v93-K4-R,367295,41,1721856,"5 checks; proved cech_finite_subcover, cq_link_cocycle, cech_sub_open, cq_glue (the stuck lemma); goal verified (team)"
+X04z,X04,team-v93-K4-R,325165,32,1760127,"2 checks; sketched cech_Q_succ; proved cech_cocycle_extend, cech_local_surj; goal verified (team)"

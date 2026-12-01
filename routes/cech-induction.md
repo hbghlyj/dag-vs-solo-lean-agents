@@ -6,8 +6,8 @@
 
 | Run | Arm | Proved | Minutes to proof | Compile checks | Nodes |
 | --- | --- | --- | --- | --- | --- |
-| [R01](../lean/proofs/cech-induction/R01.lean) | team, 4 workers | yes | 24.9 | 17 | 16 |
-| [R02](../lean/proofs/cech-induction/R02.lean) | team, 4 workers | yes | 21.3 | 17 | 12 |
+| [R01](../lean/proofs/cech-induction/R01.lean) | team, 4 workers | yes | 19.0 | 17 | 16 |
+| [R02](../lean/proofs/cech-induction/R02.lean) | team, 4 workers | yes | 15.3 | 17 | 12 |
 
 Both assembled proofs compile on AXLE against the pinned statement, and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`. R01 uses `set_option maxHeartbeats` twice.
 

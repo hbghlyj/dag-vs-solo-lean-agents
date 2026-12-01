@@ -6,9 +6,9 @@
 
 | Run | Arm | Proved | Minutes to proof | Compile checks | Nodes |
 | --- | --- | --- | --- | --- | --- |
-| [Q02](../lean/proofs/flasque/Q02.lean) | team, 4 workers | yes | 20.4 | 27 | 22 |
-| Q01 | team, 4 workers | no; all four workers stopped after 4 checks in total | stopped at 8.9 | 4 | 5 |
-| G01, G02 | solo | no | stopped at 0.8, 1.2 | 1, 2 | – |
+| [Q02](../lean/proofs/flasque/Q02.lean) | team, 4 workers | yes | 20.0 | 27 | 22 |
+| Q01 | team, 4 workers | no; all four workers stopped after 4 checks in total | stopped at 8.5 | 4 | 5 |
+| G01, G02 | solo | no | stopped at 0.5, 0.9 | 1, 2 | – |
 
 The assembled Q02 proof compiles on AXLE against the pinned statement (697 lines), and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
 

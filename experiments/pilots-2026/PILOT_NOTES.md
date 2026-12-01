@@ -202,3 +202,54 @@ Typechecks on AXLE; platform probe OK (smoke run moved to runs_cancelled/Z99). T
 - Provability check (before the pilot): K4 follows from the verified K3 theorem (V01) by
     hSES W F (cokernel i) i (cokernel.π i) (cokernel.condition i)
       (ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel i)) inferInstance inferInstance)
+
+# Framing pilot on K4: framing R (resolution only) vs framing S (2026-12-01)
+- Why: the prompt OpenAI published for the unit-distance problem asks for a complete resolution only, says partial progress does not
+  count, and lists the kinds of partial results that do not count. Our solo agents stop early (every earlier solo agent stopped with at
+  least 195 of 200 checks unused, under framing S). This tests that device directly.
+- Framing R replaces only the stop rule (FRAMING_LINE). Text in setup19.py: only a verified goal counts; partial progress does not
+  count and is no reason to stop; three named failure modes from our runs (stopping with checks unused, sketched lemmas that drop a
+  hypothesis, re-proving Mathlib). The budget paragraph ("Do not stop early ...") is the same in both arms, as before.
+- Prompts checked to differ only in that paragraph (diff X01x vs T01x; Y01a vs J01a).
+- Cells (K4, platform v9.3, Haiku medium, general-purpose agents with launch rules r4, no replacements):
+  team R X01, X02 (control: team S T01, T02, run 2026-11-30); solo S J01, J02; solo R Y01, Y02.
+- Not done: the restricted agent type (tools Bash, Read, Write, Edit). Its definition is written (lean-worker.md) but this session
+  loads agent types only at start, so all runs here use the same general-purpose agents as T01/T02.
+- Device bridge: not connected. Launched: 2026-12-01T16:48:14Z
+- 2026-12-01 ~10:51: the user interrupted the operator's long monitoring call; that stopped every background agent still running.
+  X01, X02 (team R), J02 (solo S) and Y02 (solo R) stopped mid-run (last platform events 10:53–10:55, from checks already in flight).
+  The harness reports them as stopped by the user and they cannot be resumed. These four runs are void.
+  Finished before the interrupt: J01 (solo S) 2 checks, 1.5 min, stopped with 198/200 project checks unused;
+  Y01 (solo R) 3 checks, 5.6 min, stopped with 197/200 unused, saying this is the early stop the prompt warns about.
+- Lesson for the operator: do not block the main turn with long waits while agents run; an interrupt stops the agents.
+- Library-search replay (replay_libsearch.py) paused at 9 of 175 lemmas with the related-theorem scan; first pass (exact? only,
+  all 175): 14 closed, 13 of them trivial (rfl-level); the real one is Q02's flasque_quotient_flasque, closed by
+  TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂. In a separate test the related scan ranked IsFlasque.epi_of_shortExact and
+  of_shortExact_of_isFlasque₁₂ first and second for Q02's flasque_sections_surj. The scan costs about 130 s per lemma on AXLE.
+- 2026-12-01T17:16:31Z: relaunched the team-R cells as X03, X04 (same prompts as X01/X02). The user dropped the solo cells (team superiority settled); J02/Y02 are not replaced.
+
+# Web-access pilot on target H (2026-12-01)
+- Target H, new and unpublished (lean statement in contr/stmt_H.txt, preamble_H.lean: only `restr`): for a sheaf I on M,
+  (∀ W, H¹(W, I|_W) = 0) ↔ (∀ W, every short exact sequence 0 → I|_W → F → G → 0 on W is onto on sections over W).
+  The author's own "surjectivity characterization" (both directions). Typechecks on AXLE; Mathlib supplies the pieces a proof needs
+  (Sheaf.H.longSequence_equiv₀_exact₃, Sheaf.H.δ, Sheaf.H.equiv₀, Abelian.Ext.eq_zero_of_injective, EnoughInjectives for these
+  sheaf categories). Not proved by the operator; the control arm calibrates difficulty. No hints.
+- Arms (team, platform v9.3, framing S, 4 Haiku workers, medium, no replacements): no web H01, H02; web E01, E02.
+  Prompts differ only in the WEB paragraph (setup20.py): WebSearch and WebFetch allowed, at most 40 calls per agent, never the
+  project's repository, no downloads with the shell, every query and URL logged by the agent in work/AGENT/web_log.txt (self-report;
+  the operator cannot see agents' tool calls). Version pointer: Mathlib tag v4.36.0 (commit fc4f59e5, checked on GitHub);
+  AXLE does not state its Mathlib commit, so agents are told to confirm every name with probe.
+- Launch deferred until X03/X04 finish, so that the extra AXLE load does not change the framing runs' timing.
+- X03 verified at 18.2 min (24 checks, 18 nodes, 1331 lines, FINAL OK); X04 verified at 29.0 min (23 checks, 15 nodes, 1310 lines, FINAL OK). Framing S control: T01 34.8 min, T02 32.7 min. Two X04 workers (X04w, X04y) stopped with the goal open and checks unused.
+- WEB PILOT RESULT: all four runs proved H; assembled proofs FINAL OK, standard axioms.
+  H01 (no web) 12.6 min, 6 checks, 115 lines; H02 (no web) 4.2 min, 4 checks, 82 lines; E01 (web) 3.6 min, 2 checks, 65 lines;
+  E02 (web) 6.6 min, 7 checks, 98 lines (minutes from the first agent action; these runs were set up 27 min before launch).
+  Web use: 4 calls in all, by two E01 agents who contributed nothing to the proof (E01x: 1 search, 1 fetch blocked by robots.txt,
+  1 docs page; E01w: 1 fetch of Mathlib v4.36.0 ConstantSheaf.lean). No agent reported opening the project's repository; logs agree.
+  Every proof found its lemmas with `decls` (Sheaf.H.*). The target was too easy to test the web: the library search was enough.
+  Routes: forward direction via Sheaf.H.longSequence_equiv₀_exact₃ or longSequence_exact₃ + equiv₀ in all runs; converse via an
+  injective embedding and the long exact sequence (H02, E01, E02) or via an injective resolution and extMk (H01, the slow run).
+  Most workers had nothing to do: 8 of 16 made no check (`next` said WAIT while one or two agents held the only nodes).
+- Tabulation changed (tabulate.py): minutes now count from each run's first agent action, not from run setup. Earlier runs were
+  usually launched within a minute of setup, but R01/R02 (target A) about 6 minutes later; their minutes drop from 24.9/21.3 to
+  19.0/15.3. All published minutes were updated to the new count. Void runs (X01, X02, J02, Y02) are excluded.

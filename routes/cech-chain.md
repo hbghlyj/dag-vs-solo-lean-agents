@@ -18,15 +18,17 @@
 
 | Run | Proved | Minutes to proof | Compile checks | Nodes | Lines |
 | --- | --- | --- | --- | --- | --- |
-| [V01](../lean/proofs/cech-chain/V01.lean) | yes | 34.0 | 16 | 10 | 1085 |
-| [V02](../lean/proofs/cech-chain/V02.lean) | yes | 39.4 | 27 | 21 (plus one false lemma, abandoned) | 1541 |
+| [V01](../lean/proofs/cech-chain/V01.lean) | yes | 33.5 | 16 | 10 | 1085 |
+| [V02](../lean/proofs/cech-chain/V02.lean) | yes | 38.9 | 27 | 21 (plus one false lemma, abandoned) | 1541 |
 
-**K4 runs.** The same setup as K3.
+**K4 runs.** The same setup as K3. X03 and X04 differ only in the stop rule, which framing R replaces (only a verified goal counts; [PAPER.md §6.14](../PAPER.md#614-a-resolution-only-framing-and-web-access-2026-12)). Minutes count from each run's first agent action.
 
 | Run | Proved | Minutes to proof | Step 1 verified at (min) | Compile checks | Nodes | Lines |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T01](../lean/proofs/cech-chain/T01.lean) | yes | 34.8 | 21.1 | 22 | 12 (plus one disproved and two abandoned false lemmas) | 1517 |
-| [T02](../lean/proofs/cech-chain/T02.lean) | yes | 32.7 | 27.0 | 31 | 19 | 1552 |
+| [T01](../lean/proofs/cech-chain/T01.lean) | yes | 34.3 | 20.6 | 22 | 12 (plus one disproved and two abandoned false lemmas) | 1517 |
+| [T02](../lean/proofs/cech-chain/T02.lean) | yes | 32.2 | 26.5 | 31 | 19 | 1552 |
+| [X03](../lean/proofs/cech-chain/X03.lean) (framing R) | yes | 17.7 | 16.3 | 24 | 18 | 1331 |
+| [X04](../lean/proofs/cech-chain/X04.lean) (framing R) | yes | 28.5 | 18.8 | 23 | 17 | 1310 |
 
 Both K4 proofs also compile on AXLE with only the standard axioms. The K4 preamble is 370 lines (K3's: 158), which accounts for most of the difference in total length. Tokens per agent are in [`results/pilots_2026_k4_usage.csv`](../results/pilots_2026_k4_usage.csv).
 
